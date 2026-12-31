@@ -461,10 +461,16 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
             "values": row_vals,
         })
 
-    # Build hourly records for every date that has hourly data (24h per date, up to last hour on final date)
+    # Build hourly records for every date that has hourly data (24h per date, up to latest hour on final date)
     hourly_rows = []
     for d in hourly_dates:
-        max_h = 11 if d == raw["date_range"]["end"] else 23
+        if d == raw["date_range"]["end"]:
+            max_h = max(
+                (int(hh) for st in all_stations_combined for hh in st.get("hourly", {}).get(d, {}).keys()),
+                default=12,
+            )
+        else:
+            max_h = 23
         for h in range(max_h + 1):
             hh = f"{h:02d}"
             ts = f"{d}T{hh}:00:00"
