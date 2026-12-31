@@ -175,6 +175,13 @@ body {
 
 .switch-pill:hover { border-color: var(--border-strong); }
 
+.switch-pill-sm {
+  padding: 4px 9px;
+  font-size: 0.76rem;
+}
+
+.switch-pill-sm[hidden] { display: none; }
+
 .switch-pill input {
   position: absolute;
   width: 1px;
@@ -839,6 +846,115 @@ body {
   border-style: dashed;
 }
 
+.wy-panel h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wy-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wy-kpi {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+}
+
+.wy-kpi.is-accent {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--surface-2) 55%, var(--accent-soft));
+}
+
+.wy-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.wy-kpi-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wy-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wy-year-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.14s;
+}
+
+.wy-chip:hover { border-color: var(--border-strong); color: var(--text); }
+.wy-chip.is-active {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--wy-col, var(--accent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wy-col, var(--accent)) 28%, transparent);
+}
+
+.wy-chip-line {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--wy-col, var(--accent));
+  display: inline-block;
+}
+
+.wy-chip-line.is-dashed {
+  height: 0;
+  border-top: 2px dashed var(--wy-col, var(--chart-raw-line));
+  background: transparent;
+}
+
+.wy-chart-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.wy-chart-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Daily Totals Sheet */
 .table-controls {
   display: flex;
@@ -1120,12 +1236,12 @@ body {
 }
 
 @media (max-width: 820px) {
-  .kpi-strip, .selection-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip, .selection-kpis, .wy-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .station-grid, .noaa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .chart-stage { height: 320px; }
 }
 
 @media (max-width: 520px) {
   .station-grid, .noaa-grid { grid-template-columns: 1fr; }
-  .kpi-strip, .selection-kpis { grid-template-columns: 1fr; }
+  .kpi-strip, .selection-kpis, .wy-kpis { grid-template-columns: 1fr; }
 }
