@@ -1,0 +1,1749 @@
+(() => {
+  "use strict";
+
+  const HOUR_MS = 3600 * 1000;
+  const DAY_MS = 24 * HOUR_MS;
+
+  // Parse local YYYY-MM-DD or YYYY-MM-DDTHH:00:00 cleanly without timezone drift
+  function parseLocalDate(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+  }
+
+  function parseLocalHour(tsStr) {
+    const [datePart, timePart] = tsStr.split("T");
+    const [y, m, d] = datePart.split("-").map(Number);
+    const [h] = timePart.split(":").map(Number);
+    return new Date(y, m - 1, d, h, 0, 0, 0).getTime();
+  }
+
+  const fmtMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+  const fmtDateFull = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const fmtDateYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const fmtHourShort = new Intl.DateTimeFormat("en-US", { hour: "numeric" });
+  const fmtDateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+  function fmtIn(val, digits = 2) {
+    if (val === null || val === undefined || Number.isNaN(val)) return "—";
+    return `${val.toFixed(digits)} in`;
+  }
+
+  function fmtNum(val, digits = 2) {
+    if (val === null || val === undefined || Number.isNaN(val)) return "—";
+    return val.toFixed(digits);
+  }
+
+  // Application State
+  const state = {
+    data: null,
+    selectedIds: new Set(),
+    biasCorrection: true,
+    autoExcludeFaulty: true,
+    customMultipliers: {}, // stationId -> number override
+    resolutionMode: "auto", // "auto" | "hourly" | "daily"
+    displayMode: "combined", // "combined" | "cumulative" | "house"
+    tableFilter: "rain", // "rain" | "all" | "selection"
+    cellMode: "raw", // "raw" | "corrected"
+    showAllCols: false,
+    tableSort: { key: "date", dir: "desc" },
+    // Viewport in ms (inclusive start, exclusive end)
+    minTime: 0,
+    maxTime: 0,
+    viewStart: 0,
+    viewEnd: 0,
+    // Drag-selected time range [startMs, endMs] or null
+    selection: null,
+    hoverBucket: null,
+    // Internal pre-indexed arrays
+    dailyBuckets: [],
+    hourlyBuckets: [],
+    hourlyDateSet: new Set(),
+    stationById: new Map(),
+  };
+
+  // DOM References
+  const el = {
+    homeAddress: document.getElementById("home-address"),
+    homeCoords: document.getElementById("home-coords"),
+    lastUpdated: document.getElementById("last-updated"),
+    toggleBias: document.getElementById("toggle-bias-correction"),
+    toggleExclude: document.getElementById("toggle-auto-exclude"),
+    stationGrid: document.getElementById("station-grid"),
+    kpiToday: document.getElementById("kpi-today"),
+    kpiTodaySub: document.getElementById("kpi-today-sub"),
+    kpiStorm: document.getElementById("kpi-storm"),
+    kpiStormSub: document.getElementById("kpi-storm-sub"),
+    kpiDec: document.getElementById("kpi-dec"),
+    kpiDecSub: document.getElementById("kpi-dec-sub"),
+    kpiSeason: document.getElementById("kpi-season"),
+    kpiSeasonSub: document.getElementById("kpi-season-sub"),
+    chartStage: document.getElementById("chart-stage"),
+    mainCanvas: document.getElementById("main-chart"),
+    tooltip: document.getElementById("chart-tooltip"),
+    minimapStage: document.getElementById("minimap-stage"),
+    minimapCanvas: document.getElementById("minimap-chart"),
+    legendResBadge: document.getElementById("legend-resolution-badge"),
+    selPanel: document.getElementById("selection-panel"),
+    selEmpty: document.getElementById("selection-empty-msg"),
+    selActive: document.getElementById("selection-active"),
+    selRangeLabel: document.getElementById("sel-range-label"),
+    selDurationLabel: document.getElementById("sel-duration-label"),
+    selResNote: document.getElementById("sel-res-note"),
+    selHouseCorr: document.getElementById("sel-house-corr"),
+    selHouseRaw: document.getElementById("sel-house-raw"),
+    selBiasDelta: document.getElementById("sel-bias-delta"),
+    selPeak: document.getElementById("sel-peak"),
+    selBreakdown: document.getElementById("sel-station-breakdown"),
+    btnFilterSelection: document.getElementById("btn-filter-selection"),
+    dailyThead: document.getElementById("daily-thead"),
+    dailyTbody: document.getElementById("daily-tbody"),
+    dailyTfoot: document.getElementById("daily-tfoot"),
+    toggleAllCols: document.getElementById("toggle-all-cols"),
+    diagDialog: document.getElementById("dialog-diagnostics"),
+    diagAnchors: document.getElementById("diag-anchors"),
+    diagTbody: document.getElementById("diag-tbody"),
+    refreshDialog: document.getElementById("dialog-refresh"),
+    refreshStatusText: document.getElementById("refresh-status-text"),
+    refreshLiveControls: document.getElementById("refresh-live-controls"),
+    inputApiKey: document.getElementById("input-api-key"),
+    refreshResult: document.getElementById("refresh-result"),
+  };
+
+  // --- Weighting & Calibration Math ---
+  function getMultiplier(st) {
+    if (!state.biasCorrection) return 1.0;
+    if (Object.prototype.hasOwnProperty.call(state.customMultipliers, st.id)) {
+      return state.customMultipliers[st.id];
+    }
+    return st.calibration.correction_multiplier;
+  }
+
+  function isStationExcludedFromAvg(st) {
+    return state.autoExcludeFaulty && st.diagnostics.is_anomalous;
+  }
+
+  function getContributingStations() {
+    return state.data.stations.filter(
+      (st) => state.selectedIds.has(st.id) && !isStationExcludedFromAvg(st)
+    );
+  }
+
+  function getNormalizedWeights() {
+    const active = getContributingStations();
+    const sumW = active.reduce((acc, s) => acc + s.spatial_weight_raw, 0);
+    const map = new Map();
+    for (const st of state.data.stations) {
+      if (state.selectedIds.has(st.id) && !isStationExcludedFromAvg(st) && sumW > 0) {
+        map.set(st.id, st.spatial_weight_raw / sumW);
+      } else {
+        map.set(st.id, 0);
+      }
+    }
+    return map;
+  }
+
+  // Compute raw IDW and bias-corrected IDW for a single bucket's values map
+  function computeWeightedBucket(valuesMap) {
+    const active = getContributingStations();
+    let rawNum = 0, rawDen = 0, corrNum = 0, corrDen = 0;
+    let contributors = 0;
+
+    for (const st of active) {
+      const v = valuesMap[st.id];
+      if (v === null || v === undefined) continue;
+      const w = st.spatial_weight_raw;
+      const m = getMultiplier(st);
+      rawNum += w * v;
+      rawDen += w;
+      corrNum += w * (v * m);
+      corrDen += w;
+      contributors++;
+    }
+
+    return {
+      raw: rawDen > 0 ? rawNum / rawDen : null,
+      corrected: corrDen > 0 ? corrNum / corrDen : null,
+      contributors,
+    };
+  }
+
+  // Build hybrid resolution index (daily buckets + unified hourly/daily buckets)
+  function ingestDataset(dataset, preserveSelection = false) {
+    state.data = dataset;
+    state.stationById = new Map(dataset.stations.map((s) => [s.id, s]));
+    state.hourlyDateSet = new Set(dataset.hourly_dates || []);
+
+    if (!preserveSelection) {
+      state.selectedIds = new Set(
+        dataset.stations.filter((s) => s.calibration.default_included).map((s) => s.id)
+      );
+    }
+
+    // Build daily buckets
+    state.dailyBuckets = dataset.daily.map((row) => {
+      const startMs = parseLocalDate(row.date);
+      return {
+        kind: "daily",
+        key: row.date,
+        date: row.date,
+        hasHourly: Boolean(row.has_hourly),
+        startMs,
+        endMs: startMs + DAY_MS,
+        values: row.values,
+      };
+    });
+
+    // Build hourly-capable timeline: true 1-hour buckets on hourly dates, daily fallback on earlier dates
+    const hourlyByDate = new Map();
+    for (const hrow of dataset.hourly || []) {
+      if (!hourlyByDate.has(hrow.date)) hourlyByDate.set(hrow.date, []);
+      hourlyByDate.get(hrow.date).push(hrow);
+    }
+
+    const hybrid = [];
+    for (const dRow of state.dailyBuckets) {
+      const hrs = hourlyByDate.get(dRow.date);
+      if (hrs && hrs.length > 0) {
+        for (const hr of hrs) {
+          const sMs = parseLocalHour(hr.ts);
+          hybrid.push({
+            kind: "hourly",
+            key: hr.ts,
+            date: hr.date,
+            hour: hr.hour,
+            startMs: sMs,
+            endMs: sMs + HOUR_MS,
+            values: hr.values,
+          });
+        }
+      } else {
+        hybrid.push({
+          kind: "daily-fallback",
+          key: dRow.date,
+          date: dRow.date,
+          startMs: dRow.startMs,
+          endMs: dRow.endMs,
+          values: dRow.values,
+        });
+      }
+    }
+    state.hourlyBuckets = hybrid;
+
+    state.minTime = state.dailyBuckets[0].startMs;
+    const lastHourly = hybrid[hybrid.length - 1];
+    state.maxTime = Math.max(
+      state.dailyBuckets[state.dailyBuckets.length - 1].endMs,
+      lastHourly ? lastHourly.endMs : 0
+    );
+
+    // Header metadata
+    el.homeAddress.textContent = dataset.home.address;
+    el.homeCoords.textContent = `${dataset.home.lat.toFixed(4)}°N, ${Math.abs(dataset.home.lon).toFixed(4)}°W`;
+    const dtCollected = new Date(dataset.collected_at);
+    el.lastUpdated.textContent = Number.isNaN(dtCollected.getTime())
+      ? dataset.collected_at
+      : fmtDateTime.format(dtCollected);
+
+    if (!preserveSelection) {
+      applyRangePreset("storm-current", false);
+    }
+    renderAll();
+  }
+
+  function getActiveResolution() {
+    if (state.resolutionMode === "daily") return "daily";
+    if (state.resolutionMode === "hourly") return "hourly";
+    // Auto: use hourly when viewing <= 8 days AND at least one hourly date falls in view
+    const spanDays = (state.viewEnd - state.viewStart) / DAY_MS;
+    if (spanDays <= 8.5) {
+      const hasHourlyInView = state.hourlyBuckets.some(
+        (b) => b.kind === "hourly" && b.endMs > state.viewStart && b.startMs < state.viewEnd
+      );
+      if (hasHourlyInView) return "hourly";
+    }
+    return "daily";
+  }
+
+  function applyRangePreset(preset, shouldRender = true) {
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.range === preset);
+    });
+
+    const endMs = state.maxTime;
+    if (preset === "storm-current") {
+      // Dec 29 00:00 -> latest hour on Dec 31 (+ small padding)
+      const s = parseLocalDate("2026-12-29");
+      const lastDay = state.dailyBuckets[state.dailyBuckets.length - 1];
+      const e = lastDay ? lastDay.startMs + 13 * HOUR_MS : endMs;
+      state.viewStart = Math.max(state.minTime, s);
+      state.viewEnd = Math.min(state.maxTime, e);
+    } else if (preset === "storm-dec1") {
+      state.viewStart = parseLocalDate("2026-12-01");
+      state.viewEnd = parseLocalDate("2026-12-01") + DAY_MS;
+    } else if (preset === "december") {
+      state.viewStart = parseLocalDate("2026-12-01");
+      state.viewEnd = state.maxTime;
+    } else {
+      state.viewStart = state.minTime;
+      state.viewEnd = state.maxTime;
+    }
+    if (shouldRender) renderChartAndMinimap();
+  }
+
+  // --- Period Total Aggregation (Exact Hour or Day Precision) ---
+  function computePeriodTotals(startMs, endMs) {
+    // Use hybrid hourly buckets so any date with hourly data sums exact hours,
+    // while daily-only dates sum whole days overlapping [startMs, endMs]
+    const buckets = state.hourlyBuckets.filter((b) => b.endMs > startMs && b.startMs < endMs);
+    let houseCorr = 0;
+    let houseRaw = 0;
+    let peakVal = 0;
+    let peakLabel = "—";
+    let hourlyCount = 0;
+    let dailyFallbackCount = 0;
+
+    const perStationRaw = new Map(state.data.stations.map((s) => [s.id, 0]));
+    const perStationObs = new Map(state.data.stations.map((s) => [s.id, 0]));
+
+    for (const b of buckets) {
+      if (b.kind === "hourly") hourlyCount++;
+      else dailyFallbackCount++;
+
+      const w = computeWeightedBucket(b.values);
+      if (w.corrected !== null) {
+        houseCorr += w.corrected;
+        const unit = b.kind === "hourly" ? "in/hr" : "in/day";
+        if (w.corrected > peakVal) {
+          peakVal = w.corrected;
+          peakLabel = `${w.corrected.toFixed(2)} ${unit}`;
+        }
+      }
+      if (w.raw !== null) houseRaw += w.raw;
+
+      for (const st of state.data.stations) {
+        const v = b.values[st.id];
+        if (v !== null && v !== undefined) {
+          perStationRaw.set(st.id, perStationRaw.get(st.id) + v);
+          perStationObs.set(st.id, perStationObs.get(st.id) + 1);
+        }
+      }
+    }
+
+    return {
+      houseCorr,
+      houseRaw,
+      peakVal,
+      peakLabel,
+      hourlyCount,
+      dailyFallbackCount,
+      perStationRaw,
+      perStationObs,
+      bucketCount: buckets.length,
+    };
+  }
+
+  // --- Render KPI Strip ---
+  function renderKPIs() {
+    const todayStart = parseLocalDate("2026-12-31");
+    const todayEnd = todayStart + DAY_MS;
+    const stormStart = parseLocalDate("2026-12-28");
+    const decStart = parseLocalDate("2026-12-01");
+
+    const kToday = computePeriodTotals(todayStart, todayEnd);
+    const kStorm = computePeriodTotals(stormStart, todayEnd);
+    const kDec = computePeriodTotals(decStart, todayEnd);
+    const kSeason = computePeriodTotals(state.minTime, state.maxTime);
+
+    const activeCount = getContributingStations().length;
+    const modeTag = state.biasCorrection ? "Bias-corrected IDW" : "Raw IDW";
+
+    el.kpiToday.textContent = fmtIn(kToday.houseCorr);
+    el.kpiTodaySub.textContent = state.biasCorrection
+      ? `Raw IDW: ${fmtIn(kToday.houseRaw)} · ${activeCount} stns`
+      : `${modeTag} · ${activeCount} stns`;
+
+    el.kpiStorm.textContent = fmtIn(kStorm.houseCorr);
+    el.kpiStormSub.textContent = `Raw IDW: ${fmtIn(kStorm.houseRaw)} · Peak ${kStorm.peakLabel}`;
+
+    el.kpiDec.textContent = fmtIn(kDec.houseCorr);
+    el.kpiDecSub.textContent = `Raw IDW: ${fmtIn(kDec.houseRaw)}`;
+
+    el.kpiSeason.textContent = fmtIn(kSeason.houseCorr);
+    el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kSeason.houseRaw)} · Oct 1–Dec 31`;
+  }
+
+  // --- Render Station Toggle Cards ---
+  function renderStationGrid() {
+    const normWeights = getNormalizedWeights();
+    el.stationGrid.innerHTML = "";
+
+    for (const st of state.data.stations) {
+      const selected = state.selectedIds.has(st.id);
+      const excluded = isStationExcludedFromAvg(st);
+      const mult = getMultiplier(st);
+      const wt = normWeights.get(st.id) || 0;
+
+      const card = document.createElement("div");
+      card.className = [
+        "station-card",
+        selected ? "is-selected" : "",
+        st.diagnostics.is_anomalous ? "is-anomalous" : "",
+        excluded ? "is-excluded" : "",
+      ].filter(Boolean).join(" ");
+      card.style.setProperty("--st-color", st.color);
+      card.dataset.stationId = st.id;
+
+      const reasons = st.diagnostics.anomaly_reasons;
+      if (reasons.length > 0) {
+        card.title = `${st.id} (${st.name}) — ${reasons.join(" · ")}`;
+      } else {
+        card.title = `${st.id} (${st.name}) · ${st.hardware} · R²=${st.diagnostics.r2}`;
+      }
+
+      let badgeClass = "badge-good";
+      if (st.diagnostics.is_anomalous) badgeClass = "badge-bad";
+      else if (st.calibration.bias_category === "over" || st.calibration.bias_category === "under") badgeClass = "badge-warn";
+      else if (st.calibration.bias_category === "slight_high" || st.calibration.bias_category === "slight_low") badgeClass = "badge-blue";
+
+      let weightText = "off";
+      if (selected && excluded) weightText = "excl.";
+      else if (selected) weightText = `${Math.round(wt * 100)}%`;
+
+      const seasonCorr = st.calibration.season_raw_total * mult;
+      const multLabel = state.biasCorrection && mult !== 1
+        ? `×${mult.toFixed(2)}`
+        : "×1.00";
+      const seasonStr = state.biasCorrection && mult !== 1 && !excluded
+        ? `${st.calibration.season_raw_total.toFixed(1)}→${seasonCorr.toFixed(1)}"`
+        : `${st.calibration.season_raw_total.toFixed(2)}"`;
+
+      card.innerHTML = `
+        <div class="station-top">
+          <div class="station-id-wrap">
+            <input type="checkbox" class="station-check" ${selected ? "checked" : ""} aria-label="Toggle ${st.id}">
+            <span class="station-dot"></span>
+            <a class="station-link" href="${st.url}" target="_blank" rel="noopener" title="Open ${st.id} on Weather Underground">${st.id} ↗</a>
+          </div>
+          <span class="station-weight">${weightText}</span>
+        </div>
+        <div class="station-name">${st.name}</div>
+        <div class="station-meta">
+          <span>${st.distance_mi.toFixed(2)} mi ${st.bearing} · ${st.elev_ft}ft</span>
+          <strong>${seasonStr}</strong>
+        </div>
+        <div class="station-badges">
+          <span class="badge ${badgeClass}">${st.calibration.bias_label}</span>
+          <span class="mult-tag mono">${multLabel}</span>
+        </div>
+      `;
+
+      // Clicking card toggles station (unless clicking external WU link)
+      card.addEventListener("click", (ev) => {
+        if (ev.target.closest("a.station-link")) return;
+        if (ev.target.classList.contains("station-check")) {
+          if (ev.target.checked) state.selectedIds.add(st.id);
+          else state.selectedIds.delete(st.id);
+        } else {
+          if (state.selectedIds.has(st.id)) state.selectedIds.delete(st.id);
+          else state.selectedIds.add(st.id);
+        }
+        clearPresetActive();
+        renderAll();
+      });
+
+      el.stationGrid.appendChild(card);
+    }
+  }
+
+  function clearPresetActive() {
+    document.querySelectorAll("[data-station-preset]").forEach((b) => b.classList.remove("active"));
+  }
+
+  // --- Interactive HiDPI Canvas Chart ---
+  const PAD = { top: 20, right: 20, bottom: 38, left: 54 };
+
+  function getCSSVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function setupCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(100, Math.floor(rect.width));
+    const h = Math.max(40, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function getVisibleSeries() {
+    const res = getActiveResolution();
+    const source = res === "hourly" ? state.hourlyBuckets : state.dailyBuckets;
+    const visible = source.filter((b) => b.endMs > state.viewStart && b.startMs < state.viewEnd);
+
+    // Compute house weighted values per bucket
+    const points = visible.map((b) => {
+      const w = computeWeightedBucket(b.values);
+      return { ...b, houseCorr: w.corrected ?? 0, houseRaw: w.raw ?? 0, hasHouse: w.corrected !== null };
+    });
+
+    if (state.displayMode === "cumulative") {
+      let runCorr = 0, runRaw = 0;
+      const runSt = new Map(state.data.stations.map((s) => [s.id, 0]));
+      return {
+        res,
+        points: points.map((p) => {
+          runCorr += p.houseCorr;
+          runRaw += p.houseRaw;
+          const cumVals = {};
+          for (const st of state.data.stations) {
+            const v = p.values[st.id];
+            if (v !== null && v !== undefined) {
+              const m = getMultiplier(st);
+              runSt.set(st.id, runSt.get(st.id) + v * m);
+              cumVals[st.id] = runSt.get(st.id);
+            } else {
+              cumVals[st.id] = null;
+            }
+          }
+          return {
+            ...p,
+            plotHouseCorr: runCorr,
+            plotHouseRaw: runRaw,
+            plotValues: cumVals,
+          };
+        }),
+      };
+    }
+
+    return {
+      res,
+      points: points.map((p) => {
+        const plotValues = {};
+        for (const st of state.data.stations) {
+          const v = p.values[st.id];
+          if (v === null || v === undefined) {
+            plotValues[st.id] = null;
+          } else {
+            plotValues[st.id] = v * getMultiplier(st);
+          }
+        }
+        return {
+          ...p,
+          plotHouseCorr: p.houseCorr,
+          plotHouseRaw: p.houseRaw,
+          plotValues,
+        };
+      }),
+    };
+  }
+
+  function timeToX(ms, plotW) {
+    return PAD.left + ((ms - state.viewStart) / (state.viewEnd - state.viewStart)) * plotW;
+  }
+
+  function xToTime(x, plotW) {
+    return state.viewStart + ((x - PAD.left) / plotW) * (state.viewEnd - state.viewStart);
+  }
+
+  function niceMaxY(maxVal) {
+    if (maxVal <= 0.05) return 0.1;
+    const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
+    const norm = maxVal / mag;
+    let nice;
+    if (norm <= 1.2) nice = 1.2;
+    else if (norm <= 1.5) nice = 1.5;
+    else if (norm <= 2) nice = 2;
+    else if (norm <= 2.5) nice = 2.5;
+    else if (norm <= 3) nice = 3;
+    else if (norm <= 4) nice = 4;
+    else if (norm <= 5) nice = 5;
+    else if (norm <= 6) nice = 6;
+    else if (norm <= 8) nice = 8;
+    else nice = 10;
+    return nice * mag;
+  }
+
+  function renderMainChart() {
+    const { ctx, w, h } = setupCanvas(el.mainCanvas);
+    const plotW = w - PAD.left - PAD.right;
+    const plotH = h - PAD.top - PAD.bottom;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const { res, points } = getVisibleSeries();
+    const hasHourlyPts = points.some((p) => p.kind === "hourly");
+    const hasFallbackPts = points.some((p) => p.kind === "daily-fallback");
+
+    // Update resolution badge
+    if (res === "hourly" && hasHourlyPts && !hasFallbackPts) {
+      el.legendResBadge.innerHTML = `<span class="badge badge-blue">1-Hour Resolution</span>`;
+    } else if (res === "hourly" && hasHourlyPts && hasFallbackPts) {
+      el.legendResBadge.innerHTML = `<span class="badge badge-blue">Mixed: Hourly (Dec 1, 29–31) + Daily</span>`;
+    } else {
+      el.legendResBadge.innerHTML = `<span class="badge badge-good">Daily Totals</span>`;
+    }
+
+    // Determine Y max across house estimate + selected stations
+    let maxY = 0.08;
+    const selectedStations = state.data.stations.filter((s) => state.selectedIds.has(s.id));
+    for (const p of points) {
+      // For daily-fallback in hourly intensity mode, scale daily bar visually to daily value
+      if (p.plotHouseCorr > maxY) maxY = p.plotHouseCorr;
+      if (p.plotHouseRaw > maxY) maxY = p.plotHouseRaw;
+      if (state.displayMode !== "house") {
+        for (const st of selectedStations) {
+          const v = p.plotValues[st.id];
+          if (v !== null && v > maxY) maxY = v;
+        }
+      }
+    }
+    const yMax = niceMaxY(maxY * 1.12);
+    const valToY = (v) => PAD.top + plotH - (v / yMax) * plotH;
+
+    const gridColor = getCSSVar("--chart-grid");
+    const axisColor = getCSSVar("--chart-axis");
+    const barColor = getCSSVar("--chart-bar");
+    const barDailyColor = getCSSVar("--chart-bar-daily");
+    const rawLineColor = getCSSVar("--chart-raw-line");
+    const selBandColor = getCSSVar("--accent-band");
+    const accentColor = getCSSVar("--accent");
+
+    // 1. Horizontal gridlines & Y-axis labels
+    const yTicks = 5;
+    ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= yTicks; i++) {
+      const val = (yMax / yTicks) * i;
+      const y = valToY(val);
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD.left, y);
+      ctx.lineTo(PAD.left + plotW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = axisColor;
+      ctx.fillText(`${val.toFixed(yMax < 1 ? 2 : 1)}"`, PAD.left - 8, y);
+    }
+
+    // 2. X-axis vertical gridlines & smart date/hour labels
+    const spanMs = state.viewEnd - state.viewStart;
+    const targetTicks = Math.max(4, Math.min(10, Math.floor(plotW / 95)));
+    let stepMs;
+    if (spanMs <= 18 * HOUR_MS) stepMs = 2 * HOUR_MS;
+    else if (spanMs <= 36 * HOUR_MS) stepMs = 4 * HOUR_MS;
+    else if (spanMs <= 4 * DAY_MS) stepMs = 12 * HOUR_MS;
+    else if (spanMs <= 12 * DAY_MS) stepMs = DAY_MS;
+    else if (spanMs <= 35 * DAY_MS) stepMs = 3 * DAY_MS;
+    else stepMs = 7 * DAY_MS;
+
+    // Align first tick to local midnight or hour step
+    const startDt = new Date(state.viewStart);
+    startDt.setMinutes(0, 0, 0);
+    if (stepMs >= DAY_MS) startDt.setHours(0);
+    else startDt.setHours(Math.floor(startDt.getHours() / (stepMs / HOUR_MS)) * (stepMs / HOUR_MS));
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let t = startDt.getTime(); t <= state.viewEnd; t += stepMs) {
+      if (t < state.viewStart) continue;
+      const x = timeToX(t, plotW);
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, PAD.top);
+      ctx.lineTo(x, PAD.top + plotH);
+      ctx.stroke();
+
+      const d = new Date(t);
+      let label;
+      if (stepMs < DAY_MS) {
+        label = d.getHours() === 0 ? fmtMonthDay.format(d) : fmtHourShort.format(d);
+      } else {
+        label = fmtMonthDay.format(d);
+      }
+      ctx.fillStyle = axisColor;
+      ctx.fillText(label, x, PAD.top + plotH + 10);
+    }
+
+    // 3. Clip to plot area for data series
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD.left, PAD.top, plotW, plotH);
+    ctx.clip();
+
+    // Draw dragged selection highlight band behind series
+    if (state.selection) {
+      const x1 = timeToX(state.selection[0], plotW);
+      const x2 = timeToX(state.selection[1], plotW);
+      ctx.fillStyle = selBandColor;
+      ctx.fillRect(x1, PAD.top, x2 - x1, plotH);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, PAD.top);
+      ctx.lineTo(x1, PAD.top + plotH);
+      ctx.moveTo(x2, PAD.top);
+      ctx.lineTo(x2, PAD.top + plotH);
+      ctx.stroke();
+    }
+
+    // 4. Plot House Estimate (bars in intensity mode, area+line in cumulative mode)
+    if (state.displayMode === "cumulative") {
+      // Shaded area under house corrected cumulative curve
+      if (points.length > 0) {
+        ctx.beginPath();
+        points.forEach((p, i) => {
+          const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+          const cy = valToY(p.plotHouseCorr);
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        const lastX = timeToX((points[points.length - 1].startMs + points[points.length - 1].endMs) / 2, plotW);
+        const firstX = timeToX((points[0].startMs + points[0].endMs) / 2, plotW);
+        ctx.lineTo(lastX, PAD.top + plotH);
+        ctx.lineTo(firstX, PAD.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = getCSSVar("--accent-soft");
+        ctx.fill();
+      }
+    } else {
+      // Draw bars for house corrected weighted average
+      for (const p of points) {
+        if (p.plotHouseCorr <= 0) continue;
+        const x1 = timeToX(p.startMs, plotW);
+        const x2 = timeToX(p.endMs, plotW);
+        const rawW = x2 - x1;
+        const gap = Math.min(2, rawW * 0.14);
+        const bx = x1 + gap / 2;
+        const bw = Math.max(1.5, rawW - gap);
+        const by = valToY(p.plotHouseCorr);
+        const bh = PAD.top + plotH - by;
+
+        ctx.fillStyle = p.kind === "daily-fallback" ? barDailyColor : barColor;
+        ctx.fillRect(bx, by, bw, bh);
+
+        if (p.kind === "daily-fallback") {
+          ctx.strokeStyle = barColor;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+      }
+    }
+
+    // 5. Plot selected individual stations (lines + subtle dots) in Combined or Cumulative mode
+    if (state.displayMode !== "house") {
+      for (const st of selectedStations) {
+        const excluded = isStationExcludedFromAvg(st);
+        ctx.save();
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = excluded ? 1.4 : 1.75;
+        ctx.globalAlpha = excluded ? 0.55 : 0.88;
+        if (excluded) ctx.setLineDash([4, 3]);
+
+        ctx.beginPath();
+        let started = false;
+        for (const p of points) {
+          const v = p.plotValues[st.id];
+          if (v === null || v === undefined) {
+            started = false;
+            continue;
+          }
+          const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+          const cy = valToY(v);
+          if (!started) {
+            ctx.moveTo(cx, cy);
+            started = true;
+          } else {
+            ctx.lineTo(cx, cy);
+          }
+        }
+        ctx.stroke();
+
+        // Draw small dots when points are reasonably spaced
+        if (points.length <= 96) {
+          ctx.setLineDash([]);
+          ctx.fillStyle = st.color;
+          for (const p of points) {
+            const v = p.plotValues[st.id];
+            if (v === null || v === undefined || (state.displayMode !== "cumulative" && v <= 0)) continue;
+            const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+            const cy = valToY(v);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6. Plot House Corrected Bold Line (in cumulative) & Raw IDW Dashed Reference Line
+    if (state.displayMode === "cumulative" && points.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+        const cy = valToY(p.plotHouseCorr);
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (state.biasCorrection && points.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = rawLineColor;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+        const cy = valToY(p.plotHouseRaw);
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Hover crosshair
+    if (state.hoverBucket) {
+      const hx = timeToX((state.hoverBucket.startMs + state.hoverBucket.endMs) / 2, plotW);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, PAD.top);
+      ctx.lineTo(hx, PAD.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+
+    // Baseline axis stroke
+    ctx.strokeStyle = getCSSVar("--border-strong");
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PAD.left, PAD.top + plotH);
+    ctx.lineTo(PAD.left + plotW, PAD.top + plotH);
+    ctx.stroke();
+  }
+
+  // --- Minimap Overview Sparkline + Viewport Brush ---
+  function renderMinimap() {
+    const { ctx, w, h } = setupCanvas(el.minimapCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const padX = 8;
+    const plotW = w - padX * 2;
+    const plotH = h - 16;
+    const totalSpan = state.maxTime - state.minTime;
+
+    const mx = (ms) => padX + ((ms - state.minTime) / totalSpan) * plotW;
+
+    let maxD = 0.1;
+    const dailyVals = state.dailyBuckets.map((b) => {
+      const c = computeWeightedBucket(b.values).corrected ?? 0;
+      if (c > maxD) maxD = c;
+      return { ...b, val: c };
+    });
+
+    // Mini bars for full season
+    const barCol = getCSSVar("--chart-bar");
+    for (const d of dailyVals) {
+      if (d.val <= 0) continue;
+      const x1 = mx(d.startMs);
+      const x2 = mx(d.endMs);
+      const bh = Math.max(2, (d.val / maxD) * plotH);
+      ctx.fillStyle = barCol;
+      ctx.fillRect(x1, 6 + plotH - bh, Math.max(2, x2 - x1 - 1), bh);
+    }
+
+    // Dimmed regions outside current viewport
+    const vx1 = mx(state.viewStart);
+    const vx2 = mx(state.viewEnd);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.18)";
+    ctx.fillRect(padX, 0, Math.max(0, vx1 - padX), h);
+    ctx.fillRect(vx2, 0, Math.max(0, padX + plotW - vx2), h);
+
+    // Viewport frame
+    const accent = getCSSVar("--accent");
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(vx1, 1, Math.max(8, vx2 - vx1), h - 2);
+
+    // Month labels on minimap
+    ctx.fillStyle = getCSSVar("--chart-axis");
+    ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ["2026-10-01", "2026-11-01", "2026-12-01"].forEach((ds) => {
+      const t = parseLocalDate(ds);
+      if (t >= state.minTime && t <= state.maxTime) {
+        const label = new Date(t).toLocaleString("en-US", { month: "short" });
+        ctx.fillText(label, mx(t) + 3, h - 2);
+      }
+    });
+  }
+
+  function renderChartAndMinimap() {
+    renderMainChart();
+    renderMinimap();
+  }
+
+  // --- Hover Tooltip ---
+  function updateTooltip(clientX, clientY) {
+    const rect = el.mainCanvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const plotW = rect.width - PAD.left - PAD.right;
+
+    if (x < PAD.left || x > rect.width - PAD.right || y < PAD.top || y > rect.height - PAD.bottom) {
+      state.hoverBucket = null;
+      el.tooltip.hidden = true;
+      renderMainChart();
+      return;
+    }
+
+    const t = xToTime(x, plotW);
+    const { points } = getVisibleSeries();
+    let hit = points.find((p) => t >= p.startMs && t < p.endMs);
+    if (!hit && points.length > 0) {
+      // Nearest bucket
+      let bestDist = Infinity;
+      for (const p of points) {
+        const dist = Math.abs((p.startMs + p.endMs) / 2 - t);
+        if (dist < bestDist) {
+          bestDist = dist;
+          hit = p;
+        }
+      }
+    }
+
+    if (!hit) {
+      state.hoverBucket = null;
+      el.tooltip.hidden = true;
+      return;
+    }
+
+    state.hoverBucket = hit;
+    renderMainChart();
+
+    const startDt = new Date(hit.startMs);
+    let titleStr, unitStr;
+    if (hit.kind === "hourly") {
+      const endDt = new Date(hit.endMs);
+      titleStr = `${fmtMonthDay.format(startDt)} · ${fmtHourShort.format(startDt)}–${fmtHourShort.format(endDt)}`;
+      unitStr = state.displayMode === "cumulative" ? "cumul." : "hourly";
+    } else {
+      titleStr = fmtDateFull.format(startDt);
+      unitStr = state.displayMode === "cumulative" ? "cumul." : "daily";
+    }
+
+    const selectedStations = state.data.stations.filter((s) => state.selectedIds.has(s.id));
+    const rows = selectedStations.map((st) => {
+      const rawV = hit.values[st.id];
+      const plotV = hit.plotValues[st.id];
+      const mult = getMultiplier(st);
+      const excl = isStationExcludedFromAvg(st);
+      let valTxt = "—";
+      if (rawV !== null && rawV !== undefined) {
+        if (state.biasCorrection && mult !== 1 && state.displayMode !== "cumulative") {
+          valTxt = `${plotV.toFixed(2)}" <span style="opacity:0.65">(raw ${rawV.toFixed(2)}")</span>`;
+        } else {
+          valTxt = `${plotV.toFixed(2)}"`;
+        }
+      }
+      return `
+        <div class="tt-row" style="${excl ? "opacity:0.6" : ""}">
+          <span class="tt-name"><span class="tt-dot" style="background:${st.color}"></span>${st.id}${excl ? " (excl)" : ""}</span>
+          <span>${valTxt}</span>
+        </div>
+      `;
+    }).join("");
+
+    const fallbackNote = hit.kind === "daily-fallback"
+      ? `<div class="tt-note">Daily total only — run <code>update_rainfall.py --backfill-hourly</code> for hourly bars on this date.</div>`
+      : "";
+
+    el.tooltip.innerHTML = `
+      <div class="tt-title"><span>${titleStr}</span><span style="opacity:0.7">${unitStr}</span></div>
+      <div class="tt-row tt-hero"><span>House Est. (${state.biasCorrection ? "Corrected" : "Raw"})</span><span>${hit.plotHouseCorr.toFixed(2)}"</span></div>
+      ${state.biasCorrection ? `<div class="tt-row"><span>Raw Weighted Avg</span><span>${hit.plotHouseRaw.toFixed(2)}"</span></div>` : ""}
+      ${rows ? `<div class="tt-divider"></div>${rows}` : ""}
+      ${fallbackNote}
+    `;
+    el.tooltip.hidden = false;
+
+    // Position tooltip cleanly inside stage bounds
+    const ttW = el.tooltip.offsetWidth;
+    const ttH = el.tooltip.offsetHeight;
+    let left = x + 16;
+    if (left + ttW > rect.width - 10) left = x - ttW - 16;
+    left = Math.max(8, left);
+    let top = Math.min(Math.max(8, y - 20), rect.height - ttH - 8);
+    el.tooltip.style.left = `${left}px`;
+    el.tooltip.style.top = `${top}px`;
+  }
+
+  // --- Selection Period Summary Panel ---
+  function renderSelectionPanel() {
+    if (!state.selection) {
+      el.selPanel.classList.add("is-empty");
+      el.selEmpty.hidden = false;
+      el.selActive.hidden = true;
+      el.btnFilterSelection.disabled = true;
+      if (state.tableFilter === "selection") {
+        state.tableFilter = "rain";
+        updateTableFilterButtons();
+      }
+      return;
+    }
+
+    el.selPanel.classList.remove("is-empty");
+    el.selEmpty.hidden = true;
+    el.selActive.hidden = false;
+    el.btnFilterSelection.disabled = false;
+
+    const [sMs, eMs] = state.selection;
+    const totals = computePeriodTotals(sMs, eMs);
+    const hours = Math.max(1, Math.round((eMs - sMs) / HOUR_MS));
+    const days = (eMs - sMs) / DAY_MS;
+
+    const isSubDaily = hours <= 96 && totals.hourlyCount > 0;
+    el.selRangeLabel.textContent = isSubDaily
+      ? `${fmtDateTime.format(new Date(sMs))} → ${fmtDateTime.format(new Date(eMs))}`
+      : `${fmtDateYear.format(new Date(sMs))} → ${fmtDateYear.format(new Date(eMs - 1000))}`;
+
+    el.selDurationLabel.textContent = isSubDaily
+      ? `(${hours} hr${hours === 1 ? "" : "s"})`
+      : `(${Math.max(1, Math.round(days))} day${Math.round(days) === 1 ? "" : "s"})`;
+
+    el.selResNote.textContent = totals.hourlyCount > 0 && totals.dailyFallbackCount > 0
+      ? "· mixed hourly + daily"
+      : totals.hourlyCount > 0 ? "· hourly precision" : "· daily precision";
+
+    el.selHouseCorr.textContent = fmtIn(totals.houseCorr);
+    el.selHouseRaw.textContent = fmtIn(totals.houseRaw);
+    const delta = totals.houseCorr - totals.houseRaw;
+    el.selBiasDelta.textContent = `${delta >= 0 ? "+" : ""}${delta.toFixed(2)} in`;
+    el.selPeak.textContent = totals.peakLabel;
+
+    const normWeights = getNormalizedWeights();
+    const selectedStations = state.data.stations.filter((s) => state.selectedIds.has(s.id));
+    el.selBreakdown.innerHTML = selectedStations.map((st) => {
+      const obs = totals.perStationObs.get(st.id) || 0;
+      const raw = totals.perStationRaw.get(st.id) || 0;
+      const mult = getMultiplier(st);
+      const corr = raw * mult;
+      const excl = isStationExcludedFromAvg(st);
+      const wt = Math.round((normWeights.get(st.id) || 0) * 100);
+      const valStr = obs === 0
+        ? "no data"
+        : (state.biasCorrection && mult !== 1 ? `${corr.toFixed(2)}" (raw ${raw.toFixed(2)}")` : `${raw.toFixed(2)}"`);
+
+      return `
+        <div class="sel-st-pill ${excl ? "is-excluded" : ""}">
+          <span class="station-dot" style="background:${st.color}"></span>
+          <strong>${st.id}</strong>
+          <span>${valStr}</span>
+          <span class="muted">${excl ? "excl." : `${wt}% wt`}</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // --- Daily Totals Sheet ---
+  function updateTableFilterButtons() {
+    document.querySelectorAll("[data-table-filter]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tableFilter === state.tableFilter);
+    });
+  }
+
+  function getFilteredDailyRows() {
+    let rows = state.dailyBuckets.map((b) => {
+      const w = computeWeightedBucket(b.values);
+      return { ...b, houseCorr: w.corrected ?? 0, houseRaw: w.raw ?? 0 };
+    });
+
+    if (state.tableFilter === "rain") {
+      rows = rows.filter((r) => {
+        if (r.houseCorr > 0 || r.houseRaw > 0) return true;
+        return state.data.stations.some((s) => (r.values[s.id] ?? 0) > 0);
+      });
+    } else if (state.tableFilter === "selection" && state.selection) {
+      const [sMs, eMs] = state.selection;
+      rows = rows.filter((r) => r.endMs > sMs && r.startMs < eMs);
+    }
+
+    const { key, dir } = state.tableSort;
+    const sign = dir === "asc" ? 1 : -1;
+    rows.sort((a, b) => {
+      if (key === "date") return a.date.localeCompare(b.date) * sign;
+      if (key === "houseCorr") return (a.houseCorr - b.houseCorr) * sign;
+      if (key === "houseRaw") return (a.houseRaw - b.houseRaw) * sign;
+      const va = a.values[key] ?? -1;
+      const vb = b.values[key] ?? -1;
+      return (va - vb) * sign;
+    });
+
+    return rows;
+  }
+
+  function getVisibleTableStations() {
+    if (state.showAllCols) return state.data.stations;
+    const sel = state.data.stations.filter((s) => state.selectedIds.has(s.id));
+    return sel.length > 0 ? sel : state.data.stations;
+  }
+
+  function renderDailyTable() {
+    const cols = getVisibleTableStations();
+    const rows = getFilteredDailyRows();
+    const normWeights = getNormalizedWeights();
+
+    const sortArrow = (k) => (state.tableSort.key === k ? (state.tableSort.dir === "asc" ? " ▲" : " ▼") : "");
+
+    // Header
+    el.dailyThead.innerHTML = `
+      <tr>
+        <th class="th-sortable" data-sort="date">Date${sortArrow("date")}</th>
+        <th class="th-sortable col-house" data-sort="houseCorr">
+          House Est.${sortArrow("houseCorr")}
+          <span class="th-sub">${state.biasCorrection ? "Corrected IDW" : "Raw IDW"}</span>
+        </th>
+        <th class="th-sortable" data-sort="houseRaw">
+          Raw IDW${sortArrow("houseRaw")}
+          <span class="th-sub">unadjusted</span>
+        </th>
+        ${cols.map((st) => {
+          const excl = isStationExcludedFromAvg(st);
+          const wt = Math.round((normWeights.get(st.id) || 0) * 100);
+          const m = getMultiplier(st);
+          const sub = excl ? "excluded" : `${wt}% · ×${m.toFixed(2)}`;
+          return `
+            <th class="th-sortable ${excl ? "col-excluded" : ""}" data-sort="${st.id}" title="${st.name} (${st.distance_mi} mi ${st.bearing})">
+              <span class="tt-dot" style="display:inline-block;background:${st.color};margin-right:4px"></span>${st.id}${sortArrow(st.id)}
+              <span class="th-sub">${sub}</span>
+            </th>
+          `;
+        }).join("")}
+      </tr>
+    `;
+
+    // Bind sort clicks
+    el.dailyThead.querySelectorAll("[data-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        if (state.tableSort.key === k) {
+          state.tableSort.dir = state.tableSort.dir === "desc" ? "asc" : "desc";
+        } else {
+          state.tableSort = { key: k, dir: "desc" };
+        }
+        renderDailyTable();
+      });
+    });
+
+    // Body
+    let sumHouseCorr = 0;
+    let sumHouseRaw = 0;
+    const sumStations = new Map(cols.map((s) => [s.id, 0]));
+
+    el.dailyTbody.innerHTML = rows.map((r) => {
+      sumHouseCorr += r.houseCorr;
+      sumHouseRaw += r.houseRaw;
+
+      const inSel = state.selection && r.endMs > state.selection[0] && r.startMs < state.selection[1];
+      const dLabel = fmtDateFull.format(new Date(r.startMs));
+      const hPill = r.hasHourly ? `<span class="hourly-pill">1h</span>` : "";
+
+      const cells = cols.map((st) => {
+        const rawV = r.values[st.id];
+        const excl = isStationExcludedFromAvg(st);
+        if (rawV === null || rawV === undefined) {
+          return `<td class="num cell-missing ${excl ? "col-excluded" : ""}">—</td>`;
+        }
+        const m = getMultiplier(st);
+        const val = state.cellMode === "corrected" ? rawV * m : rawV;
+        sumStations.set(st.id, sumStations.get(st.id) + val);
+
+        const cls = [
+          "num",
+          val === 0 ? "cell-zero" : "",
+          val >= 0.5 ? "cell-heavy" : "",
+          excl ? "col-excluded" : "",
+        ].filter(Boolean).join(" ");
+        const tip = state.biasCorrection && m !== 1
+          ? ` title="Raw: ${rawV.toFixed(2)} in · Corrected (×${m.toFixed(2)}): ${(rawV * m).toFixed(2)} in"`
+          : "";
+        return `<td class="${cls}"${tip}>${fmtNum(val)}</td>`;
+      }).join("");
+
+      return `
+        <tr data-date="${r.date}" class="${inSel ? "is-in-selection" : ""}">
+          <td><strong>${r.date}</strong> <span class="muted">${dLabel}</span>${hPill}</td>
+          <td class="num col-house ${r.houseCorr === 0 ? "cell-zero" : ""}">${fmtNum(r.houseCorr)}</td>
+          <td class="num ${r.houseRaw === 0 ? "cell-zero" : ""}">${fmtNum(r.houseRaw)}</td>
+          ${cells}
+        </tr>
+      `;
+    }).join("");
+
+    // Clicking a date row zooms & selects that day on the chart
+    el.dailyTbody.querySelectorAll("tr[data-date]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const dStr = tr.dataset.date;
+        const dStart = parseLocalDate(dStr);
+        const dEnd = dStart + DAY_MS;
+        if (state.hourlyDateSet.has(dStr)) {
+          state.viewStart = Math.max(state.minTime, dStart - 2 * HOUR_MS);
+          state.viewEnd = Math.min(state.maxTime, dEnd + 2 * HOUR_MS);
+        } else {
+          state.viewStart = Math.max(state.minTime, dStart - 3 * DAY_MS);
+          state.viewEnd = Math.min(state.maxTime, dEnd + 3 * DAY_MS);
+        }
+        state.selection = [dStart, Math.min(dEnd, state.maxTime)];
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        renderAll();
+        el.chartStage.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+
+    // Footer Totals
+    el.dailyTfoot.innerHTML = `
+      <tr>
+        <td>Total (${rows.length} day${rows.length === 1 ? "" : "s"})</td>
+        <td class="num col-house">${fmtNum(sumHouseCorr)} in</td>
+        <td class="num">${fmtNum(sumHouseRaw)} in</td>
+        ${cols.map((st) => {
+          const excl = isStationExcludedFromAvg(st);
+          return `<td class="num ${excl ? "col-excluded" : ""}">${fmtNum(sumStations.get(st.id))}</td>`;
+        }).join("")}
+      </tr>
+    `;
+  }
+
+  // --- Diagnostics Modal ---
+  function renderDiagnosticsModal() {
+    el.diagAnchors.textContent = state.data.anchor_station_ids.join(", ");
+    el.diagTbody.innerHTML = state.data.stations.map((st) => {
+      const d = st.diagnostics;
+      const c = st.calibration;
+      const curMult = Object.prototype.hasOwnProperty.call(state.customMultipliers, st.id)
+        ? state.customMultipliers[st.id]
+        : c.correction_multiplier;
+      const corrTotal = c.season_raw_total * curMult;
+
+      const reasonHtml = d.anomaly_reasons.length > 0
+        ? `<span class="badge badge-bad">Excluded</span> ${d.anomaly_reasons.join("; ")}`
+        : `<span class="badge badge-good">Clean</span> ${st.notes}`;
+
+      return `
+        <tr>
+          <td>
+            <span class="tt-dot" style="display:inline-block;background:${st.color};margin-right:6px"></span>
+            <a class="station-link" href="${st.url}" target="_blank" rel="noopener">${st.id}</a>
+            <div class="muted" style="font-size:0.72rem">${st.name}</div>
+          </td>
+          <td class="num">${st.distance_mi.toFixed(2)} mi ${st.bearing}</td>
+          <td style="white-space:normal;max-width:170px">${st.hardware}</td>
+          <td class="num">${st.coverage_pct.toFixed(0)}%</td>
+          <td class="num">${d.r2.toFixed(3)}</td>
+          <td class="num">${c.bias_pct >= 0 ? "+" : ""}${c.bias_pct.toFixed(1)}%</td>
+          <td class="num">
+            <input type="number" class="mult-input" data-mult-id="${st.id}" min="0.25" max="3.00" step="0.01" value="${curMult.toFixed(2)}">
+          </td>
+          <td class="num">${c.season_raw_total.toFixed(2)}"</td>
+          <td class="num"><strong>${corrTotal.toFixed(2)}"</strong></td>
+          <td style="white-space:normal;min-width:180px;font-size:0.74rem">${reasonHtml}</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.diagTbody.querySelectorAll("input[data-mult-id]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const v = parseFloat(inp.value);
+        if (!Number.isNaN(v) && v >= 0.25 && v <= 3.0) {
+          state.customMultipliers[inp.dataset.multId] = v;
+          renderAll();
+          renderDiagnosticsModal();
+        }
+      });
+    });
+  }
+
+  // --- CSV Export ---
+  function exportCurrentCSV() {
+    const cols = getVisibleTableStations();
+    const rows = getFilteredDailyRows();
+    const header = ["date", "house_est_corrected_in", "house_est_raw_in", ...cols.map((s) => `${s.id}_${state.cellMode}`)];
+    const lines = [header.join(",")];
+    for (const r of rows) {
+      const vals = cols.map((st) => {
+        const v = r.values[st.id];
+        if (v === null || v === undefined) return "";
+        const m = getMultiplier(st);
+        return (state.cellMode === "corrected" ? v * m : v).toFixed(3);
+      });
+      lines.push([r.date, r.houseCorr.toFixed(3), r.houseRaw.toFixed(3), ...vals].join(","));
+    }
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `capo-beach-rainfall-${state.tableFilter}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // --- Zoom & Pan & Drag-Selection Interactions ---
+  function clampViewport(s, e) {
+    const minSpan = 6 * HOUR_MS;
+    const totalSpan = state.maxTime - state.minTime;
+    let span = Math.max(minSpan, Math.min(totalSpan, e - s));
+    let ns = s;
+    let ne = s + span;
+    if (ns < state.minTime) {
+      ns = state.minTime;
+      ne = ns + span;
+    }
+    if (ne > state.maxTime) {
+      ne = state.maxTime;
+      ns = Math.max(state.minTime, ne - span);
+    }
+    state.viewStart = ns;
+    state.viewEnd = ne;
+  }
+
+  function zoomAround(factor, anchorMs) {
+    const leftSpan = anchorMs - state.viewStart;
+    const rightSpan = state.viewEnd - anchorMs;
+    clampViewport(anchorMs - leftSpan * factor, anchorMs + rightSpan * factor);
+    document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+    renderChartAndMinimap();
+  }
+
+  function snapSelectionTime(ms, isEnd) {
+    const res = getActiveResolution();
+    if (res === "hourly") {
+      const d = new Date(ms);
+      d.setMinutes(0, 0, 0);
+      return isEnd ? d.getTime() + HOUR_MS : d.getTime();
+    }
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return isEnd ? d.getTime() + DAY_MS : d.getTime();
+  }
+
+  function bindChartInteractions() {
+    let dragMode = null; // "select" | "pan"
+    let dragStartX = 0;
+    let dragStartTime = 0;
+    let panInitStart = 0;
+    let panInitEnd = 0;
+    let moved = false;
+
+    el.mainCanvas.addEventListener("pointerdown", (ev) => {
+      const rect = el.mainCanvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const plotW = rect.width - PAD.left - PAD.right;
+      if (x < PAD.left || x > rect.width - PAD.right) return;
+
+      el.mainCanvas.setPointerCapture(ev.pointerId);
+      dragStartX = x;
+      dragStartTime = xToTime(x, plotW);
+      moved = false;
+
+      if (ev.shiftKey || ev.button === 1) {
+        dragMode = "pan";
+        panInitStart = state.viewStart;
+        panInitEnd = state.viewEnd;
+        el.chartStage.classList.add("is-panning");
+      } else {
+        dragMode = "select";
+      }
+    });
+
+    el.mainCanvas.addEventListener("pointermove", (ev) => {
+      const rect = el.mainCanvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const plotW = rect.width - PAD.left - PAD.right;
+
+      if (!dragMode) {
+        updateTooltip(ev.clientX, ev.clientY);
+        return;
+      }
+
+      if (Math.abs(x - dragStartX) > 4) moved = true;
+      el.tooltip.hidden = true;
+
+      if (dragMode === "pan") {
+        const dtMs = ((dragStartX - x) / plotW) * (panInitEnd - panInitStart);
+        clampViewport(panInitStart + dtMs, panInitEnd + dtMs);
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        renderChartAndMinimap();
+      } else if (dragMode === "select" && moved) {
+        const curTime = xToTime(Math.max(PAD.left, Math.min(rect.width - PAD.right, x)), plotW);
+        const rawStart = Math.min(dragStartTime, curTime);
+        const rawEnd = Math.max(dragStartTime, curTime);
+        const sSnap = Math.max(state.minTime, snapSelectionTime(rawStart, false));
+        const eSnap = Math.min(state.maxTime, snapSelectionTime(rawEnd, true));
+        state.selection = [sSnap, Math.max(sSnap + HOUR_MS, eSnap)];
+        renderMainChart();
+        renderSelectionPanel();
+      }
+    });
+
+    const endDrag = () => {
+      if (!dragMode) return;
+      if (dragMode === "select" && !moved && state.selection) {
+        // Simple click clears selection
+        state.selection = null;
+        renderAll();
+      } else if (dragMode === "select" && moved) {
+        renderDailyTable();
+      }
+      dragMode = null;
+      el.chartStage.classList.remove("is-panning");
+    };
+
+    el.mainCanvas.addEventListener("pointerup", endDrag);
+    el.mainCanvas.addEventListener("pointercancel", endDrag);
+    el.mainCanvas.addEventListener("pointerleave", () => {
+      if (!dragMode) {
+        state.hoverBucket = null;
+        el.tooltip.hidden = true;
+        renderMainChart();
+      }
+    });
+
+    // Wheel zoom centered on cursor
+    el.mainCanvas.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const rect = el.mainCanvas.getBoundingClientRect();
+      const x = Math.max(PAD.left, Math.min(rect.width - PAD.right, ev.clientX - rect.left));
+      const plotW = rect.width - PAD.left - PAD.right;
+      const anchorMs = xToTime(x, plotW);
+      const factor = ev.deltaY > 0 ? 1.24 : 0.80;
+      zoomAround(factor, anchorMs);
+    }, { passive: false });
+
+    // Minimap scrub/pan
+    let mmDrag = null; // "move" | "left" | "right"
+    let mmStartX = 0;
+    let mmInitStart = 0;
+    let mmInitEnd = 0;
+
+    el.minimapCanvas.addEventListener("pointerdown", (ev) => {
+      const rect = el.minimapCanvas.getBoundingClientRect();
+      const padX = 8;
+      const plotW = rect.width - padX * 2;
+      const x = ev.clientX - rect.left;
+      const totalSpan = state.maxTime - state.minTime;
+      const vx1 = padX + ((state.viewStart - state.minTime) / totalSpan) * plotW;
+      const vx2 = padX + ((state.viewEnd - state.minTime) / totalSpan) * plotW;
+
+      el.minimapCanvas.setPointerCapture(ev.pointerId);
+      mmStartX = x;
+      mmInitStart = state.viewStart;
+      mmInitEnd = state.viewEnd;
+
+      if (Math.abs(x - vx1) < 10) mmDrag = "left";
+      else if (Math.abs(x - vx2) < 10) mmDrag = "right";
+      else if (x >= vx1 && x <= vx2) mmDrag = "move";
+      else {
+        // Click outside viewport jumps viewport centered on click
+        const clickMs = state.minTime + ((x - padX) / plotW) * totalSpan;
+        const half = (state.viewEnd - state.viewStart) / 2;
+        clampViewport(clickMs - half, clickMs + half);
+        mmDrag = "move";
+        mmInitStart = state.viewStart;
+        mmInitEnd = state.viewEnd;
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        renderChartAndMinimap();
+      }
+    });
+
+    el.minimapCanvas.addEventListener("pointermove", (ev) => {
+      if (!mmDrag) return;
+      const rect = el.minimapCanvas.getBoundingClientRect();
+      const plotW = rect.width - 16;
+      const dxMs = ((ev.clientX - rect.left - mmStartX) / plotW) * (state.maxTime - state.minTime);
+
+      if (mmDrag === "move") {
+        clampViewport(mmInitStart + dxMs, mmInitEnd + dxMs);
+      } else if (mmDrag === "left") {
+        const ns = Math.min(mmInitEnd - 6 * HOUR_MS, Math.max(state.minTime, mmInitStart + dxMs));
+        state.viewStart = ns;
+      } else if (mmDrag === "right") {
+        const ne = Math.max(mmInitStart + 6 * HOUR_MS, Math.min(state.maxTime, mmInitEnd + dxMs));
+        state.viewEnd = ne;
+      }
+      document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+      renderChartAndMinimap();
+    });
+
+    el.minimapCanvas.addEventListener("pointerup", () => { mmDrag = null; });
+    el.minimapCanvas.addEventListener("pointercancel", () => { mmDrag = null; });
+  }
+
+  // --- Refresh Server Integration ---
+  async function checkRefreshServer() {
+    if (window.location.protocol === "file:") {
+      el.refreshStatusText.textContent = "Opened as a static local file. Start the local Python server (python3 scripts/serve.py) to enable 1-click live refreshes.";
+      el.refreshLiveControls.hidden = true;
+      return;
+    }
+    try {
+      const resp = await fetch("/api/status");
+      if (!resp.ok) throw new Error("No API");
+      const info = await resp.json();
+      el.refreshLiveControls.hidden = false;
+      el.refreshStatusText.textContent = info.has_api_key
+        ? "Local server connected · WU_API_KEY detected in .env/environment."
+        : "Local server connected · Enter your WU PWS API key below (or save WU_API_KEY in .env).";
+    } catch {
+      el.refreshStatusText.textContent = "Static server detected. Run python3 scripts/serve.py to enable live API refreshes.";
+      el.refreshLiveControls.hidden = true;
+    }
+  }
+
+  async function triggerLiveRefresh(mode) {
+    el.refreshResult.hidden = false;
+    el.refreshResult.className = "refresh-result";
+    el.refreshResult.textContent = mode === "backfill_hourly"
+      ? "Downloading full-season hourly history for all 10 stations…"
+      : "Downloading latest 7-day hourly + live observations for all 10 stations…";
+
+    try {
+      const resp = await fetch("/api/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          apiKey: el.inputApiKey.value.trim() || undefined,
+        }),
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) {
+        throw new Error(json.error || `HTTP ${resp.status}`);
+      }
+      ingestDataset(json.data, true);
+      el.refreshResult.className = "refresh-result is-ok";
+      el.refreshResult.textContent = "Updated all 10 stations and recalculated calibration successfully!";
+    } catch (err) {
+      el.refreshResult.className = "refresh-result is-err";
+      el.refreshResult.textContent = err.message;
+    }
+  }
+
+  // --- Global UI Event Bindings ---
+  function bindControls() {
+    el.toggleBias.addEventListener("change", () => {
+      state.biasCorrection = el.toggleBias.checked;
+      renderAll();
+    });
+
+    el.toggleExclude.addEventListener("change", () => {
+      state.autoExcludeFaulty = el.toggleExclude.checked;
+      renderAll();
+    });
+
+    // Station presets
+    document.querySelectorAll("[data-station-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.stationPreset;
+        document.querySelectorAll("[data-station-preset]").forEach((b) => b.classList.toggle("active", b === btn));
+        const stations = state.data.stations;
+        if (p === "recommended") {
+          state.selectedIds = new Set(stations.filter((s) => s.calibration.default_included).map((s) => s.id));
+        } else if (p === "anchors") {
+          state.selectedIds = new Set(state.data.anchor_station_ids);
+        } else if (p === "davis") {
+          state.selectedIds = new Set(["KCACAPIS62", "KCASANCL97", "KCADANAP62"]);
+        } else if (p === "all") {
+          state.selectedIds = new Set(stations.map((s) => s.id));
+        } else if (p === "none") {
+          state.selectedIds = new Set();
+        }
+        renderAll();
+      });
+    });
+
+    // Range presets
+    document.querySelectorAll("[data-range]").forEach((btn) => {
+      btn.addEventListener("click", () => applyRangePreset(btn.dataset.range));
+    });
+
+    // Resolution toggles
+    document.querySelectorAll("[data-res]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.resolutionMode = btn.dataset.res;
+        document.querySelectorAll("[data-res]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderChartAndMinimap();
+      });
+    });
+
+    // Display mode toggles
+    document.querySelectorAll("[data-display]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.displayMode = btn.dataset.display;
+        document.querySelectorAll("[data-display]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderChartAndMinimap();
+      });
+    });
+
+    // Zoom buttons
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      zoomAround(0.6, (state.viewStart + state.viewEnd) / 2);
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      zoomAround(1.65, (state.viewStart + state.viewEnd) / 2);
+    });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => applyRangePreset("season"));
+
+    // Selection actions
+    document.getElementById("btn-sel-zoom").addEventListener("click", () => {
+      if (!state.selection) return;
+      const pad = Math.max(HOUR_MS, (state.selection[1] - state.selection[0]) * 0.08);
+      clampViewport(state.selection[0] - pad, state.selection[1] + pad);
+      document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+      renderChartAndMinimap();
+    });
+
+    document.getElementById("btn-sel-filter-table").addEventListener("click", () => {
+      if (!state.selection) return;
+      state.tableFilter = "selection";
+      updateTableFilterButtons();
+      renderDailyTable();
+      document.getElementById("daily-table").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("btn-sel-clear").addEventListener("click", () => {
+      state.selection = null;
+      renderAll();
+    });
+
+    // Table controls
+    document.querySelectorAll("[data-table-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tableFilter = btn.dataset.tableFilter;
+        updateTableFilterButtons();
+        renderDailyTable();
+      });
+    });
+
+    document.querySelectorAll("[data-cell-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.cellMode = btn.dataset.cellMode;
+        document.querySelectorAll("[data-cell-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderDailyTable();
+      });
+    });
+
+    el.toggleAllCols.addEventListener("change", () => {
+      state.showAllCols = el.toggleAllCols.checked;
+      renderDailyTable();
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", exportCurrentCSV);
+
+    // Modals
+    document.getElementById("btn-diagnostics").addEventListener("click", () => {
+      renderDiagnosticsModal();
+      el.diagDialog.showModal();
+    });
+
+    document.getElementById("btn-reset-multipliers").addEventListener("click", () => {
+      state.customMultipliers = {};
+      renderAll();
+      renderDiagnosticsModal();
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", () => {
+      el.refreshResult.hidden = true;
+      checkRefreshServer();
+      el.refreshDialog.showModal();
+    });
+
+    document.getElementById("btn-run-incremental").addEventListener("click", () => triggerLiveRefresh("incremental"));
+    document.getElementById("btn-run-backfill").addEventListener("click", () => triggerLiveRefresh("backfill_hourly"));
+
+    document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeDialog).close();
+      });
+    });
+
+    // Close modals on backdrop click
+    [el.diagDialog, el.refreshDialog].forEach((dlg) => {
+      dlg.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.close();
+      });
+    });
+
+    // Theme toggle
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      const next = cur === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("capo-rain-theme", next);
+      renderChartAndMinimap();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && state.selection && !el.diagDialog.open && !el.refreshDialog.open) {
+        state.selection = null;
+        renderAll();
+      }
+    });
+
+    // Responsive chart redraw
+    const ro = new ResizeObserver(() => renderChartAndMinimap());
+    ro.observe(el.chartStage);
+    ro.observe(el.minimapStage);
+  }
+
+  function renderAll() {
+    renderKPIs();
+    renderStationGrid();
+    renderChartAndMinimap();
+    renderSelectionPanel();
+    renderDailyTable();
+  }
+
+  // --- Boot ---
+  function init() {
+    const savedTheme = localStorage.getItem("capo-rain-theme");
+    if (savedTheme === "dark" || savedTheme === "light") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+    bindControls();
+    bindChartInteractions();
+
+    if (window.RAINFALL_DATA) {
+      ingestDataset(window.RAINFALL_DATA);
+    } else {
+      fetch("data/rainfall_data.json")
+        .then((r) => r.json())
+        .then((d) => ingestDataset(d))
+        .catch((err) => {
+          console.error("Failed to load rainfall data:", err);
+        });
+    }
+  }
+
+  init();
+})();
