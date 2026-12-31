@@ -5,6 +5,7 @@
     "lon": -117.657
   },
   "collected_at": "2026-12-31T11:15:00-08:00",
+  "noaa_updated_at": "2026-12-31T11:47:44-08:00",
   "date_range": {
     "start": "2026-10-01",
     "end": "2026-12-31"
@@ -43,6 +44,8 @@
       },
       "missing_dates": [],
       "notes": "Closest active station (0.36 mi ENE). Complete 92/92 days, clean storm tracking; runs slightly high (~10\u201314% above Davis pair).",
+      "source": "WU",
+      "short_id": "KCASANCL8",
       "color": "#0ea5e9",
       "distance_mi": 0.36,
       "bearing": "NE",
@@ -91,6 +94,8 @@
       },
       "missing_dates": [],
       "notes": "High-grade Davis Vantage Pro2 anchor gauge. Complete 92/92 days, zero false dry-day accumulations.",
+      "source": "WU",
+      "short_id": "KCACAPIS62",
       "color": "#10b981",
       "distance_mi": 0.58,
       "bearing": "NNW",
@@ -139,6 +144,8 @@
       },
       "missing_dates": [],
       "notes": "Auto-excluded: 4 false dry-day rain spikes (10/16, 11/28, 12/06 with 73 mph wind glitch, 12/24) + abrupt ~75% drop-off in late Dec (likely clogged funnel).",
+      "source": "WU",
+      "short_id": "KCASANCL234",
       "color": "#ef4444",
       "distance_mi": 0.62,
       "bearing": "ESE",
@@ -207,6 +214,8 @@
       },
       "missing_dates": [],
       "notes": "Cabled Davis Vantage Pro2 Plus anchor gauge on coastal SE side. Complete 92/92 days, very clean precip rates.",
+      "source": "WU",
+      "short_id": "KCASANCL97",
       "color": "#6366f1",
       "distance_mi": 0.72,
       "bearing": "ESE",
@@ -260,6 +269,8 @@
       },
       "missing_dates": [],
       "notes": "Clean & strongly correlated across all storms, but chronically under-reports by ~29% (stable multiplicative offset, ideal candidate for bias correction).",
+      "source": "WU",
+      "short_id": "KCACAPIS66",
       "color": "#14b8a6",
       "distance_mi": 0.75,
       "bearing": "NW",
@@ -308,6 +319,8 @@
       },
       "missing_dates": [],
       "notes": "Zero dry-day spikes, but chronically over-reports by ~40\u201350% across every storm (consistent multiplicative calibration offset).",
+      "source": "WU",
+      "short_id": "KCADANAP75",
       "color": "#f59e0b",
       "distance_mi": 0.76,
       "bearing": "NW",
@@ -356,6 +369,8 @@
       },
       "missing_dates": [],
       "notes": "Very clean AcuRite Atlas station directly north. Complete 92/92 days, tracks Davis anchor stations within ~3%.",
+      "source": "WU",
+      "short_id": "KCADANAP62",
       "color": "#8b5cf6",
       "distance_mi": 0.76,
       "bearing": "N",
@@ -404,6 +419,8 @@
       },
       "missing_dates": [],
       "notes": "Clean Ambient Weather WS-2000 station. Complete 92/92 days, tracks slightly high (~+8\u201310% vs Davis pair).",
+      "source": "WU",
+      "short_id": "KCASANCL214",
       "color": "#ec4899",
       "distance_mi": 0.77,
       "bearing": "ESE",
@@ -475,6 +492,8 @@
         "2026-11-07"
       ],
       "notes": "Auto-excluded: uploads rolling-24h rain instead of midnight-reset daily totals (double-counting storms on dry follow-up days like 11/14 and 12/02), plus 22 missing Oct/Nov days and a 10-hour outage on 12/30.",
+      "source": "WU",
+      "short_id": "KCASANCL296",
       "color": "#f97316",
       "distance_mi": 0.78,
       "bearing": "ESE",
@@ -601,6 +620,8 @@
         "2026-12-23"
       ],
       "notes": "Auto-excluded: brand-new station (history starts Dec 24, only 8/92 days) using uncalibrated haptic piezo sensor reading ~58% below neighbors.",
+      "source": "WU",
+      "short_id": "KCASANCL81",
       "color": "#64748b",
       "distance_mi": 1.23,
       "bearing": "ENE",
@@ -634,6 +655,289 @@
         "season_raw_total": 0.85,
         "season_corrected_total": 2.03
       }
+    },
+    {
+      "id": "US1CAOR0111",
+      "short_id": "NOAA-SC1",
+      "name": "NOAA San Clemente 1.2 NW",
+      "city": "San Clemente, CA",
+      "lat": 33.45868,
+      "lon": -117.6263,
+      "elev_ft": 318,
+      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
+      "network": "NOAA NCEI / CoCoRaHS",
+      "status": "NOAA Active",
+      "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0111/detail",
+      "color": "#0d9488",
+      "notes": "Manual 4\" gauge read ~7 AM daily (storm totals may split across D and D+1; NCEI lags ~2 days).",
+      "missing_dates": [
+        "2026-10-02",
+        "2026-10-03",
+        "2026-10-04",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-18",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-26",
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08",
+        "2026-11-09",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-12-06",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-25",
+        "2026-12-26",
+        "2026-12-27",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "source": "NOAA",
+      "is_reference": true,
+      "distance_mi": 1.85,
+      "bearing": "ENE",
+      "spatial_weight_raw": 0.0,
+      "coverage_pct": 41.3,
+      "present_days": 38,
+      "total_days": 92,
+      "latest_date": "2026-12-05",
+      "diagnostics": {
+        "r2": 0.918,
+        "storms_matched": 6,
+        "false_rain_dates": [],
+        "false_rain_total": 0.0,
+        "rollover_dates": [],
+        "early_ratio": null,
+        "late_ratio": null,
+        "drift_pct": 0.0,
+        "is_anomalous": false,
+        "anomaly_reasons": []
+      },
+      "calibration": {
+        "is_anchor": false,
+        "est_bias_ratio": 0.833,
+        "bias_pct": -16.7,
+        "correction_multiplier": 1.0,
+        "bias_label": "NOAA Ref (-17% vs WU)",
+        "bias_category": "noaa",
+        "default_included": false,
+        "season_raw_total": 7.6,
+        "season_corrected_total": 7.6
+      },
+      "rank": 11
+    },
+    {
+      "id": "US1CAOR0070",
+      "short_id": "NOAA-SJC",
+      "name": "NOAA San Juan Capistrano 0.9 W",
+      "city": "San Juan Capistrano, CA",
+      "lat": 33.50066,
+      "lon": -117.6685,
+      "elev_ft": 180,
+      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
+      "network": "NOAA NCEI / CoCoRaHS",
+      "status": "NOAA Active",
+      "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0070/detail",
+      "color": "#0369a1",
+      "notes": "Most consistent nearby NOAA reference gauge (read ~7 AM daily; NCEI lags ~2 days).",
+      "missing_dates": [
+        "2026-10-02",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-19",
+        "2026-10-28",
+        "2026-12-13",
+        "2026-12-15",
+        "2026-12-19",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "source": "NOAA",
+      "is_reference": true,
+      "distance_mi": 3.49,
+      "bearing": "N",
+      "spatial_weight_raw": 0.0,
+      "coverage_pct": 88.0,
+      "present_days": 81,
+      "total_days": 92,
+      "latest_date": "2026-12-28",
+      "diagnostics": {
+        "r2": 0.963,
+        "storms_matched": 7,
+        "false_rain_dates": [],
+        "false_rain_total": 0.0,
+        "rollover_dates": [],
+        "early_ratio": null,
+        "late_ratio": null,
+        "drift_pct": 0.0,
+        "is_anomalous": false,
+        "anomaly_reasons": []
+      },
+      "calibration": {
+        "is_anchor": false,
+        "est_bias_ratio": 0.88,
+        "bias_pct": -12.0,
+        "correction_multiplier": 1.0,
+        "bias_label": "NOAA Ref (-12% vs WU)",
+        "bias_category": "noaa",
+        "default_included": true,
+        "season_raw_total": 8.12,
+        "season_corrected_total": 8.12
+      },
+      "rank": 12
+    },
+    {
+      "id": "US1CAOR0112",
+      "short_id": "NOAA-LN",
+      "name": "NOAA Laguna Niguel 2.4 SSE",
+      "city": "Laguna Niguel, CA",
+      "lat": 33.49372,
+      "lon": -117.69324,
+      "elev_ft": 390,
+      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
+      "network": "NOAA NCEI / CoCoRaHS",
+      "status": "NOAA Active",
+      "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0112/detail",
+      "color": "#4f46e5",
+      "notes": "Manual 4\" gauge read ~7 AM daily (coastal hills NW; NCEI lags ~2 days).",
+      "missing_dates": [
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "source": "NOAA",
+      "is_reference": true,
+      "distance_mi": 3.62,
+      "bearing": "NW",
+      "spatial_weight_raw": 0.0,
+      "coverage_pct": 82.6,
+      "present_days": 76,
+      "total_days": 92,
+      "latest_date": "2026-12-28",
+      "diagnostics": {
+        "r2": 0.939,
+        "storms_matched": 6,
+        "false_rain_dates": [],
+        "false_rain_total": 0.0,
+        "rollover_dates": [],
+        "early_ratio": null,
+        "late_ratio": null,
+        "drift_pct": 0.0,
+        "is_anomalous": false,
+        "anomaly_reasons": []
+      },
+      "calibration": {
+        "is_anchor": false,
+        "est_bias_ratio": 0.745,
+        "bias_pct": -25.5,
+        "correction_multiplier": 1.0,
+        "bias_label": "NOAA Ref (-26% vs WU)",
+        "bias_category": "noaa",
+        "default_included": false,
+        "season_raw_total": 5.79,
+        "season_corrected_total": 5.79
+      },
+      "rank": 13
+    },
+    {
+      "id": "USW00093184",
+      "short_id": "NOAA-KSNA",
+      "name": "NOAA John Wayne Airport (KSNA)",
+      "city": "Santa Ana, CA",
+      "lat": 33.6798,
+      "lon": -117.8674,
+      "elev_ft": 56,
+      "hardware": "NOAA/FAA ASOS Heated Tipping Bucket (Live 1h)",
+      "network": "NOAA NWS / ASOS",
+      "status": "NOAA Active",
+      "url": "https://forecast.weather.gov/data/obhistory/KSNA.html",
+      "color": "#7c3aed",
+      "notes": "Closest live automated NOAA hourly gauge (~20 mi NW; drier inland plain ~0.55x coastal total).",
+      "missing_dates": [
+        "2026-12-28",
+        "2026-12-29"
+      ],
+      "source": "NOAA",
+      "is_reference": true,
+      "distance_mi": 19.92,
+      "bearing": "NW",
+      "spatial_weight_raw": 0.0,
+      "coverage_pct": 97.8,
+      "present_days": 90,
+      "total_days": 92,
+      "latest_date": "2026-12-31",
+      "diagnostics": {
+        "r2": 0.674,
+        "storms_matched": 8,
+        "false_rain_dates": [],
+        "false_rain_total": 0.0,
+        "rollover_dates": [],
+        "early_ratio": null,
+        "late_ratio": null,
+        "drift_pct": 0.0,
+        "is_anomalous": false,
+        "anomaly_reasons": []
+      },
+      "calibration": {
+        "is_anchor": false,
+        "est_bias_ratio": 0.483,
+        "bias_pct": -51.7,
+        "correction_multiplier": 1.0,
+        "bias_label": "NOAA Ref (-52% vs WU)",
+        "bias_category": "noaa",
+        "default_included": false,
+        "season_raw_total": 5.36,
+        "season_corrected_total": 5.36
+      },
+      "rank": 14
     }
   ],
   "daily": [
@@ -650,7 +954,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -666,7 +974,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -682,7 +994,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -698,7 +1014,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -714,7 +1034,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -730,7 +1054,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -746,7 +1074,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -762,7 +1094,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -778,7 +1114,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -794,7 +1134,11 @@
         "KCADANAP62": 0.26,
         "KCASANCL214": 0.34,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.09
       }
     },
     {
@@ -810,7 +1154,11 @@
         "KCADANAP62": 0.82,
         "KCASANCL214": 0.92,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 1.11,
+        "US1CAOR0070": 0.94,
+        "US1CAOR0112": 0.82,
+        "USW00093184": 0.34
       }
     },
     {
@@ -826,7 +1174,11 @@
         "KCADANAP62": 0.35,
         "KCASANCL214": 0.4,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.6,
+        "US1CAOR0070": 0.25,
+        "US1CAOR0112": 0.22,
+        "USW00093184": 0.26
       }
     },
     {
@@ -842,7 +1194,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.06,
+        "US1CAOR0112": 0.07,
+        "USW00093184": 0.0
       }
     },
     {
@@ -858,7 +1214,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.01,
+        "USW00093184": 0.0
       }
     },
     {
@@ -874,7 +1234,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -890,7 +1254,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -906,7 +1274,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -922,7 +1294,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -938,7 +1314,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -954,7 +1334,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -970,7 +1354,11 @@
         "KCADANAP62": 0.54,
         "KCASANCL214": 0.78,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.17
       }
     },
     {
@@ -986,7 +1374,11 @@
         "KCADANAP62": 0.64,
         "KCASANCL214": 0.89,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.66,
+        "US1CAOR0070": 0.36,
+        "US1CAOR0112": 0.14,
+        "USW00093184": 0.59
       }
     },
     {
@@ -1002,7 +1394,11 @@
         "KCADANAP62": 0.18,
         "KCASANCL214": 0.2,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.69,
+        "US1CAOR0070": 0.85,
+        "US1CAOR0112": 0.63,
+        "USW00093184": 0.01
       }
     },
     {
@@ -1018,7 +1414,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.02,
+        "US1CAOR0070": 0.03,
+        "US1CAOR0112": 0.04,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1034,7 +1434,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1050,7 +1454,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1066,7 +1474,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1082,7 +1494,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1098,7 +1514,11 @@
         "KCADANAP62": 0.05,
         "KCASANCL214": 0.03,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1114,7 +1534,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.22,
+        "US1CAOR0070": 0.09,
+        "US1CAOR0112": 0.12,
+        "USW00093184": 0.06
       }
     },
     {
@@ -1130,7 +1554,11 @@
         "KCADANAP62": 0.52,
         "KCASANCL214": 0.76,
         "KCASANCL296": 0.81,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.35
       }
     },
     {
@@ -1146,7 +1574,11 @@
         "KCADANAP62": 0.18,
         "KCASANCL214": 0.26,
         "KCASANCL296": 1.06,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.58,
+        "US1CAOR0070": 0.66,
+        "US1CAOR0112": 0.63,
+        "USW00093184": 0.44
       }
     },
     {
@@ -1162,7 +1594,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.2,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.01,
+        "US1CAOR0112": 0.02,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1178,7 +1614,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1194,7 +1634,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1210,7 +1654,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1226,7 +1674,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1242,7 +1694,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": null,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1258,7 +1714,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1274,7 +1734,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1290,7 +1754,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1306,7 +1774,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1322,7 +1794,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1338,7 +1814,11 @@
         "KCADANAP62": 1.3,
         "KCASANCL214": 1.53,
         "KCASANCL296": 1.44,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.96,
+        "US1CAOR0070": 0.71,
+        "US1CAOR0112": null,
+        "USW00093184": 0.19
       }
     },
     {
@@ -1354,7 +1834,11 @@
         "KCADANAP62": 0.14,
         "KCASANCL214": 0.1,
         "KCASANCL296": 1.47,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.22,
+        "US1CAOR0070": 0.38,
+        "US1CAOR0112": null,
+        "USW00093184": 0.09
       }
     },
     {
@@ -1370,7 +1854,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.08,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.03,
+        "US1CAOR0070": 0.02,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1386,7 +1874,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1402,7 +1894,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.05,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1418,7 +1914,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1434,7 +1934,11 @@
         "KCADANAP62": 0.26,
         "KCASANCL214": 0.19,
         "KCASANCL296": 0.17,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.23
       }
     },
     {
@@ -1450,7 +1954,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.17,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.18,
+        "US1CAOR0070": 0.3,
+        "US1CAOR0112": 0.25,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1466,7 +1974,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.02,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1482,7 +1994,11 @@
         "KCADANAP62": 0.02,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1498,7 +2014,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.04,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1514,7 +2034,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1530,7 +2054,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1546,7 +2074,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1562,7 +2094,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1578,7 +2114,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1594,7 +2134,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1610,7 +2154,11 @@
         "KCADANAP62": 0.29,
         "KCASANCL214": 0.18,
         "KCASANCL296": 0.15,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.03,
+        "US1CAOR0112": 0.06,
+        "USW00093184": 0.31
       }
     },
     {
@@ -1626,7 +2174,11 @@
         "KCADANAP62": 2.21,
         "KCASANCL214": 2.63,
         "KCASANCL296": 2.13,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.69,
+        "US1CAOR0070": 0.85,
+        "US1CAOR0112": 0.93,
+        "USW00093184": 1.69
       }
     },
     {
@@ -1642,7 +2194,11 @@
         "KCADANAP62": 0.1,
         "KCASANCL214": 0.19,
         "KCASANCL296": 2.33,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 1.37,
+        "US1CAOR0070": 1.74,
+        "US1CAOR0112": 1.47,
+        "USW00093184": 0.05
       }
     },
     {
@@ -1658,7 +2214,11 @@
         "KCADANAP62": 0.15,
         "KCASANCL214": 0.26,
         "KCASANCL296": 0.27,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.03,
+        "US1CAOR0070": 0.01,
+        "US1CAOR0112": 0.01,
+        "USW00093184": 0.02
       }
     },
     {
@@ -1674,7 +2234,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.25,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.24,
+        "US1CAOR0070": 0.66,
+        "US1CAOR0112": 0.28,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1690,7 +2254,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": 0.0,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.01,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1706,7 +2274,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1722,7 +2294,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1738,7 +2314,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1754,7 +2334,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1770,7 +2354,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1786,7 +2374,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1802,7 +2394,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1818,7 +2414,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1834,7 +2434,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1850,7 +2454,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1866,7 +2474,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1882,7 +2494,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1898,7 +2514,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1914,7 +2534,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1930,7 +2554,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1946,7 +2574,11 @@
         "KCADANAP62": 0.16,
         "KCASANCL214": 0.05,
         "KCASANCL296": 0.05,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.02,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.04
       }
     },
     {
@@ -1962,7 +2594,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.05,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.06,
+        "US1CAOR0112": 0.06,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1978,7 +2614,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -1994,7 +2634,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2010,7 +2654,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2026,7 +2674,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2042,7 +2694,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2058,7 +2714,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.05
+        "KCASANCL81": 0.05,
+        "US1CAOR0111": null,
+        "US1CAOR0070": 0.0,
+        "US1CAOR0112": 0.0,
+        "USW00093184": null
       }
     },
     {
@@ -2074,7 +2734,11 @@
         "KCADANAP62": 0.36,
         "KCASANCL214": 0.31,
         "KCASANCL296": 0.35,
-        "KCASANCL81": 0.17
+        "KCASANCL81": 0.17,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2090,7 +2754,11 @@
         "KCADANAP62": 0.76,
         "KCASANCL214": 0.81,
         "KCASANCL296": 0.71,
-        "KCASANCL81": 0.25
+        "KCASANCL81": 0.25,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.186
       }
     },
     {
@@ -2106,7 +2774,11 @@
         "KCADANAP62": 0.81,
         "KCASANCL214": 0.79,
         "KCASANCL296": 1.03,
-        "KCASANCL81": 0.38
+        "KCASANCL81": 0.38,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.244
       }
     }
   ],
@@ -2125,7 +2797,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2142,7 +2818,11 @@
         "KCADANAP62": 0.11,
         "KCASANCL214": 0.14,
         "KCASANCL296": 0.12,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2159,7 +2839,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.02,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2176,7 +2860,11 @@
         "KCADANAP62": 0.13,
         "KCASANCL214": 0.07,
         "KCASANCL296": 0.05,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2193,7 +2881,11 @@
         "KCADANAP62": 0.02,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.03,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2210,7 +2902,11 @@
         "KCADANAP62": 0.17,
         "KCASANCL214": 0.22,
         "KCASANCL296": 0.25,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2227,7 +2923,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.12,
         "KCASANCL296": 0.14,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2244,7 +2944,11 @@
         "KCADANAP62": 0.13,
         "KCASANCL214": 0.15,
         "KCASANCL296": 0.14,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2261,7 +2965,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.02,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2278,7 +2986,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2295,7 +3007,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.01,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2312,7 +3028,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2329,7 +3049,11 @@
         "KCADANAP62": 0.02,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2346,7 +3070,11 @@
         "KCADANAP62": 0.25,
         "KCASANCL214": 0.38,
         "KCASANCL296": 0.31,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2363,7 +3091,11 @@
         "KCADANAP62": 0.34,
         "KCASANCL214": 0.26,
         "KCASANCL296": 0.2,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2380,7 +3112,11 @@
         "KCADANAP62": 0.05,
         "KCASANCL214": 0.07,
         "KCASANCL296": 0.03,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2397,7 +3133,11 @@
         "KCADANAP62": 0.07,
         "KCASANCL214": 0.09,
         "KCASANCL296": 0.09,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2414,7 +3154,11 @@
         "KCADANAP62": 0.22,
         "KCASANCL214": 0.31,
         "KCASANCL296": 0.29,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2431,7 +3175,11 @@
         "KCADANAP62": 0.2,
         "KCASANCL214": 0.17,
         "KCASANCL296": 0.15,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2448,7 +3196,11 @@
         "KCADANAP62": 0.1,
         "KCASANCL214": 0.13,
         "KCASANCL296": 0.1,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2465,7 +3217,11 @@
         "KCADANAP62": 0.06,
         "KCASANCL214": 0.06,
         "KCASANCL296": 0.02,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2482,7 +3238,11 @@
         "KCADANAP62": 0.11,
         "KCASANCL214": 0.15,
         "KCASANCL296": 0.05,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2499,7 +3259,11 @@
         "KCADANAP62": 0.07,
         "KCASANCL214": 0.08,
         "KCASANCL296": 0.07,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2516,7 +3280,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.05,
         "KCASANCL296": 0.04,
-        "KCASANCL81": null
+        "KCASANCL81": null,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2533,7 +3301,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2550,7 +3322,11 @@
         "KCADANAP62": 0.09,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2567,7 +3343,11 @@
         "KCADANAP62": 0.11,
         "KCASANCL214": 0.14,
         "KCASANCL296": 0.16,
-        "KCASANCL81": 0.08
+        "KCASANCL81": 0.08,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2584,7 +3364,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.03,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2601,7 +3385,11 @@
         "KCADANAP62": 0.08,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.02,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2618,7 +3406,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2635,7 +3427,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2652,7 +3448,11 @@
         "KCADANAP62": 0.02,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2669,7 +3469,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2686,7 +3490,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2703,7 +3511,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2720,7 +3532,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2737,7 +3553,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2754,7 +3574,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2771,7 +3595,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.02,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2788,7 +3616,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2805,7 +3637,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2822,7 +3658,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2839,7 +3679,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.03,
         "KCASANCL296": 0.02,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2856,7 +3700,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2873,7 +3721,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2890,7 +3742,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2907,7 +3763,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2924,7 +3784,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
       }
     },
     {
@@ -2941,7 +3805,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.02,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2958,7 +3826,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2975,7 +3847,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.03,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -2992,7 +3868,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
       }
     },
     {
@@ -3009,7 +3889,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.09,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3026,7 +3910,11 @@
         "KCADANAP62": 0.05,
         "KCASANCL214": 0.06,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3043,7 +3931,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3060,7 +3952,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3077,7 +3973,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3094,7 +3994,11 @@
         "KCADANAP62": 0.16,
         "KCASANCL214": 0.17,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3111,7 +4015,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.08,
         "KCASANCL296": 0.14,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3128,7 +4036,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3145,7 +4057,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.118
       }
     },
     {
@@ -3162,7 +4078,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.08,
         "KCASANCL296": 0.06,
-        "KCASANCL81": 0.04
+        "KCASANCL81": 0.04,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
       }
     },
     {
@@ -3179,7 +4099,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.06,
         "KCASANCL296": 0.05,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
       }
     },
     {
@@ -3196,7 +4120,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.03,
         "KCASANCL296": 0.01,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3213,7 +4141,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3230,7 +4162,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.02
       }
     },
     {
@@ -3247,7 +4183,11 @@
         "KCADANAP62": 0.02,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.04,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3264,7 +4204,11 @@
         "KCADANAP62": 0.07,
         "KCASANCL214": 0.02,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.02
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3281,7 +4225,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.02,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3298,7 +4246,11 @@
         "KCADANAP62": 0.03,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3315,7 +4267,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3332,7 +4288,11 @@
         "KCADANAP62": 0.06,
         "KCASANCL214": 0.07,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
       }
     },
     {
@@ -3349,7 +4309,11 @@
         "KCADANAP62": 0.09,
         "KCASANCL214": 0.11,
         "KCASANCL296": 0.09,
-        "KCASANCL81": 0.06
+        "KCASANCL81": 0.06,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3366,7 +4330,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3383,7 +4351,11 @@
         "KCADANAP62": 0.1,
         "KCASANCL214": 0.06,
         "KCASANCL296": 0.1,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.02
       }
     },
     {
@@ -3400,7 +4372,11 @@
         "KCADANAP62": 0.09,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.04,
-        "KCASANCL81": 0.05
+        "KCASANCL81": 0.05,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3417,7 +4393,11 @@
         "KCADANAP62": 0.11,
         "KCASANCL214": 0.17,
         "KCASANCL296": 0.07,
-        "KCASANCL81": 0.07
+        "KCASANCL81": 0.07,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3434,7 +4414,11 @@
         "KCADANAP62": 0.17,
         "KCASANCL214": 0.15,
         "KCASANCL296": 0.08,
-        "KCASANCL81": 0.06
+        "KCASANCL81": 0.06,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3451,7 +4435,11 @@
         "KCADANAP62": 0.01,
         "KCASANCL214": 0.01,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3468,7 +4456,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.08,
         "KCASANCL296": 0.05,
-        "KCASANCL81": 0.01
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
       }
     },
     {
@@ -3485,7 +4477,11 @@
         "KCADANAP62": 0.05,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.03,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.161
       }
     },
     {
@@ -3502,7 +4498,11 @@
         "KCADANAP62": 0.11,
         "KCASANCL214": 0.09,
         "KCASANCL296": 0.07,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.051
       }
     },
     {
@@ -3519,7 +4519,11 @@
         "KCADANAP62": 0.04,
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.01,
-        "KCASANCL81": 0.03
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     },
     {
@@ -3536,7 +4540,11 @@
         "KCADANAP62": 0.0,
         "KCASANCL214": 0.0,
         "KCASANCL296": 0.0,
-        "KCASANCL81": 0.0
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
       }
     }
   ]
