@@ -135,6 +135,8 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
 
         stations.append({
             **st,
+            "source": "WU",
+            "short_id": st["id"],
             "color": STATION_COLORS[idx % len(STATION_COLORS)],
             "distance_mi": round(dist, 2),
             "bearing": bearing,
@@ -349,15 +351,109 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
             ),
         }
 
+    # 5b. Process NOAA / NWS reference stations (kept separate from local WU IDW weights,
+    #     compared storm-by-storm against the clean WU anchor consensus)
+    # Identify contiguous storm windows (anchor consensus >= 0.02 in, buffered +1 day for 7 AM CoCoRaHS reads)
+    storm_windows: list[list[str]] = []
+    cur_win: list[str] = []
+    for i, d in enumerate(all_dates):
+        if anchor_consensus[d] >= 0.02:
+            cur_win.append(d)
+        else:
+            if cur_win:
+                # Include +1 trailing day for 7 AM manual CoCoRaHS attribution
+                cur_win.append(d)
+                storm_windows.append(cur_win)
+                cur_win = []
+    if cur_win:
+        storm_windows.append(cur_win)
+
+    noaa_out_list = []
+    for st in raw.get("noaa_stations", []):
+        dist = haversine_miles(home["lat"], home["lon"], st["lat"], st["lon"])
+        bearing = compass_bearing(home["lat"], home["lon"], st["lat"], st["lon"])
+        missing_set = expand_missing_dates(st.get("missing_dates", []), all_dates)
+        rain_days = st.get("rain_days", {})
+
+        daily_n: dict[str, float | None] = {}
+        for d in all_dates:
+            if d in missing_set:
+                daily_n[d] = None
+            else:
+                daily_n[d] = round(float(rain_days.get(d, 0.0)), 3)
+
+        present_days = sum(1 for v in daily_n.values() if v is not None)
+        coverage = present_days / n_days if n_days else 0.0
+        latest_date = max((d for d, v in daily_n.items() if v is not None), default=None)
+
+        # Storm-level R^2 and ratio vs WU anchor consensus
+        s_xs, s_ys = [], []
+        for win in storm_windows:
+            present_vals = [daily_n[d] for d in win if daily_n[d] is not None]
+            if len(present_vals) >= max(1, len(win) - 1):
+                wu_sum = sum(anchor_consensus[d] for d in win)
+                noaa_sum = sum(present_vals)
+                if wu_sum >= 0.10:
+                    s_xs.append(wu_sum)
+                    s_ys.append(noaa_sum)
+
+        storm_r2 = pearson_r2(s_xs, s_ys) if len(s_xs) >= 3 else 0.0
+        ratio_vs_wu = (sum(s_ys) / sum(s_xs)) if sum(s_xs) > 0 else 1.0
+        bias_pct = (ratio_vs_wu - 1.0) * 100.0
+        raw_total = round(sum(v for v in daily_n.values() if v is not None), 2)
+
+        noaa_out_list.append({
+            **st,
+            "source": "NOAA",
+            "is_reference": True,
+            "distance_mi": round(dist, 2),
+            "bearing": bearing,
+            "spatial_weight_raw": 0.0,
+            "coverage_pct": round(coverage * 100, 1),
+            "present_days": present_days,
+            "total_days": n_days,
+            "latest_date": latest_date,
+            "daily_map": daily_n,
+            "diagnostics": {
+                "r2": round(storm_r2, 3),
+                "storms_matched": len(s_xs),
+                "false_rain_dates": [],
+                "false_rain_total": 0.0,
+                "rollover_dates": [],
+                "early_ratio": None,
+                "late_ratio": None,
+                "drift_pct": 0.0,
+                "is_anomalous": False,
+                "anomaly_reasons": [],
+            },
+            "calibration": {
+                "is_anchor": False,
+                "est_bias_ratio": round(ratio_vs_wu, 3),
+                "bias_pct": round(bias_pct, 1),
+                "correction_multiplier": 1.0,
+                "bias_label": f"NOAA Ref ({bias_pct:+.0f}% vs WU)",
+                "bias_category": "noaa",
+                "default_included": st["id"] == "US1CAOR0070",
+                "season_raw_total": raw_total,
+                "season_corrected_total": raw_total,
+            },
+        })
+
+    noaa_out_list.sort(key=lambda s: s["distance_mi"])
+    for idx, st in enumerate(noaa_out_list, start=1):
+        st["rank"] = len(stations) + idx
+
+    all_stations_combined = stations + noaa_out_list
+
     # 6. Build compact output structure for web app
     hourly_dates = sorted({
-        d for st in stations for d in st.get("hourly", {}).keys()
+        d for st in all_stations_combined for d in st.get("hourly", {}).keys()
     })
 
     # Clean daily records list
     daily_rows = []
     for d in all_dates:
-        row_vals = {st["id"]: st["daily_map"][d] for st in stations}
+        row_vals = {st["id"]: st["daily_map"][d] for st in all_stations_combined}
         has_hourly = d in hourly_dates
         daily_rows.append({
             "date": d,
@@ -373,7 +469,7 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
             hh = f"{h:02d}"
             ts = f"{d}T{hh}:00:00"
             vals: dict[str, float | None] = {}
-            for st in stations:
+            for st in all_stations_combined:
                 st_h = st.get("hourly", {}).get(d)
                 if st_h is None:
                     vals[st["id"]] = None
@@ -388,11 +484,11 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
 
     # Strip internal daily_map before JSON serialization
     stations_out = []
-    for st in stations:
+    for st in all_stations_combined:
         s_copy = {k: v for k, v in st.items() if k not in ("daily_map", "rain_days", "hourly")}
         stations_out.append(s_copy)
 
-    # Compute default weighted daily series for CSV export
+    # Compute default weighted daily series for CSV export (WU stations only)
     default_ids = [s["id"] for s in stations if s["calibration"]["default_included"]]
     weights = {s["id"]: s["spatial_weight_raw"] for s in stations}
     mults = {s["id"]: s["calibration"]["correction_multiplier"] for s in stations}
@@ -400,6 +496,7 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
     output = {
         "home": home,
         "collected_at": raw["collected_at"],
+        "noaa_updated_at": raw.get("noaa_updated_at"),
         "date_range": raw["date_range"],
         "hourly_dates": hourly_dates,
         "anchor_station_ids": [a["id"] for a in anchor_stations],
