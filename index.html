@@ -139,6 +139,12 @@
             <button type="button" class="seg-btn" data-display="house" title="Weighted house estimate bars only">House Only</button>
           </div>
 
+          <label class="switch-pill switch-pill-sm" id="wrap-hist-avg" title="Overlay 8-year historical average cumulative curve (from NOAA SJC 2018–26) in Cumulative view" hidden>
+            <input type="checkbox" id="toggle-hist-avg" checked>
+            <span class="switch-track"></span>
+            <span class="switch-label">Hist. Avg</span>
+          </label>
+
           <div class="zoom-controls" role="group" aria-label="Zoom controls">
             <button type="button" class="btn btn-sm" id="btn-zoom-in" title="Zoom in (+)">+</button>
             <button type="button" class="btn btn-sm" id="btn-zoom-out" title="Zoom out (−)">−</button>
@@ -214,6 +220,34 @@
 
           <div class="selection-stations" id="sel-station-breakdown"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- Historical Water Year Comparison Panel (Daily Cumulative Curves) -->
+    <section class="panel wy-panel" id="wy-panel" aria-label="Historical Water Year rainfall comparison">
+      <div class="panel-header">
+        <div>
+          <h2>Season Pace vs. Past 9 Water Years <span class="badge badge-blue">Daily NOAA Archive</span></h2>
+          <p class="panel-hint" id="wy-subtitle">Daily cumulative rainfall at NOAA San Juan Capistrano (US1CAOR0070, 3.5 mi N, R² = 0.96) overlaid with your 2026–27 House Estimate.</p>
+        </div>
+        <div class="toolbar-right">
+          <div class="segmented" role="group" aria-label="Water Year chart span">
+            <button type="button" class="seg-btn active" data-wy-span="full">Full Water Year (Oct–Sep)</button>
+            <button type="button" class="seg-btn" data-wy-span="ytd">Season-to-Date (Oct–Today)</button>
+          </div>
+          <div class="preset-group">
+            <button type="button" class="chip-btn active" data-wy-preset="key">Key Years</button>
+            <button type="button" class="chip-btn" data-wy-preset="all">All 9 Years</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wy-kpis" id="wy-kpis"></div>
+      <div class="wy-year-chips" id="wy-year-chips"></div>
+
+      <div class="wy-chart-stage" id="wy-chart-stage">
+        <canvas id="wy-chart" aria-label="Historical Water Year daily cumulative rainfall comparison"></canvas>
+        <div id="wy-tooltip" class="chart-tooltip" hidden></div>
       </div>
     </section>
 
