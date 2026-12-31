@@ -1081,12 +1081,12 @@
       "lat": 33.45868,
       "lon": -117.6263,
       "elev_ft": 318,
-      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7\u20138 AM obs)",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0111/detail",
       "color": "#0d9488",
-      "notes": "Manual 4\" gauge read ~7 AM daily (storm totals may split across D and D+1; NCEI lags ~2 days).",
+      "notes": "Manual 4\" gauge read ~7\u20138 AM daily (live CoCoRaHS feed + NCEI archive; storm totals reflect 24h ending 7\u20138 AM).",
       "rain_days": {
         "2026-10-11": 1.11,
         "2026-10-12": 0.6,
@@ -1102,7 +1102,8 @@
         "2026-12-01": 0.69,
         "2026-12-02": 1.37,
         "2026-12-03": 0.03,
-        "2026-12-04": 0.24
+        "2026-12-04": 0.24,
+        "2026-12-31": 0.75
       },
       "missing_dates": [
         "2026-10-02",
@@ -1157,8 +1158,7 @@
         "2026-12-27",
         "2026-12-28",
         "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-12-30"
       ],
       "hourly": {}
     },
@@ -1171,11 +1171,11 @@
       "lon": -117.6685,
       "elev_ft": 180,
       "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0070/detail",
       "color": "#0369a1",
-      "notes": "Most consistent nearby NOAA reference gauge (read ~7 AM daily; NCEI lags ~2 days).",
+      "notes": "Most consistent nearby NOAA reference gauge (live CoCoRaHS feed + NCEI archive; 24h ending 7 AM daily).",
       "rain_days": {
         "2026-10-11": 0.94,
         "2026-10-12": 0.25,
@@ -1198,7 +1198,10 @@
         "2026-12-03": 0.01,
         "2026-12-04": 0.66,
         "2026-12-21": 0.02,
-        "2026-12-22": 0.06
+        "2026-12-22": 0.06,
+        "2026-12-29": 0.38,
+        "2026-12-30": 0.19,
+        "2026-12-31": 1.41
       },
       "missing_dates": [
         "2026-10-02",
@@ -1208,10 +1211,7 @@
         "2026-10-28",
         "2026-12-13",
         "2026-12-15",
-        "2026-12-19",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-12-19"
       ],
       "hourly": {}
     },
@@ -1224,11 +1224,11 @@
       "lon": -117.69324,
       "elev_ft": 390,
       "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0112/detail",
       "color": "#4f46e5",
-      "notes": "Manual 4\" gauge read ~7 AM daily (coastal hills NW; NCEI lags ~2 days).",
+      "notes": "Manual 4\" gauge read ~7 AM daily (live CoCoRaHS feed + NCEI archive; coastal hills NW).",
       "rain_days": {
         "2026-10-11": 0.82,
         "2026-10-12": 0.22,
@@ -1248,7 +1248,10 @@
         "2026-12-03": 0.01,
         "2026-12-04": 0.28,
         "2026-12-05": 0.01,
-        "2026-12-22": 0.06
+        "2026-12-22": 0.06,
+        "2026-12-29": 0.36,
+        "2026-12-30": 0.16,
+        "2026-12-31": 1.31
       },
       "missing_dates": [
         "2026-11-11",
@@ -1263,10 +1266,7 @@
         "2026-11-25",
         "2026-11-26",
         "2026-11-27",
-        "2026-11-28",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-11-28"
       ],
       "hourly": {}
     },
@@ -1303,7 +1303,7 @@
         "2026-12-03": 0.02,
         "2026-12-21": 0.04,
         "2026-12-30": 0.186,
-        "2026-12-31": 0.244
+        "2026-12-31": 0.414
       },
       "missing_dates": [
         "2026-12-28",
@@ -1319,6 +1319,8 @@
           "03": 0.012
         },
         "2026-12-31": {
+          "11": 0.079,
+          "10": 0.091,
           "09": 0.051,
           "08": 0.161,
           "07": 0.012,
@@ -1327,5 +1329,5 @@
       }
     }
   ],
-  "noaa_updated_at": "2026-12-31T11:47:44-08:00"
+  "noaa_updated_at": "2026-12-31T12:51:37-08:00"
 }
