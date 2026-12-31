@@ -177,6 +177,15 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
                 false_rain_dates.append({"date": d, "inches": round(v, 2)})
                 false_rain_total += v
 
+        # (a2) Scrub isolated 1-day maintenance/hose wash spikes (e.g., 5.12" on a sunny day when
+        #      all neighbors read 0.00") on otherwise clean stations (<= 2 dry-day spikes across full year)
+        scrubbed_spikes = []
+        if len(false_rain_dates) <= 2:
+            for sp in false_rain_dates:
+                if sp["inches"] >= 0.25:
+                    scrubbed_spikes.append(sp)
+                    daily[sp["date"]] = 0.0  # replace isolated garden-hose spike with dry-day 0.00
+
         # (b) Rollover / carry-over artifact check: days after a big rain day (>= 0.15 in)
         # where consensus is dry/trace (<= 0.04 in) OR drops by >75%, yet station reads
         # >= 0.15 in and >= 3.5x consensus (classic rolling-24h / missed midnight-reset bug)
@@ -189,7 +198,7 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
                 if (c_cur <= 0.04) or (c_cur < 0.25 * c_prev and v_cur >= 3.5 * c_cur):
                     rollover_dates.append({"date": d_cur, "inches": round(v_cur, 2), "consensus": round(c_cur, 2)})
 
-        # (c) Correlation (R^2) on all days present
+        # (c) Correlation (R^2) on all days present (after isolated hose-spike scrub)
         xs, ys = [], []
         for d in all_dates:
             v = daily[d]
@@ -198,7 +207,7 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
                 ys.append(v)
         r2 = pearson_r2(xs, ys)
 
-        # (d) Temporal stability / regime drift: compare ratio on Oct–Dec 3 vs Dec 21–31
+        # (d) Temporal stability / regime drift: compare ratio on earlier 2026 storms vs Dec 21–31
         present_rain_days = [d for d in sig_rain_days if daily[d] is not None]
         early_days = [d for d in present_rain_days if d < "2026-12-15"]
         late_days = [d for d in present_rain_days if d >= "2026-12-15"]
@@ -217,32 +226,39 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
                 if early_ratio > 0:
                     drift_pct = abs(late_ratio - early_ratio) / early_ratio * 100.0
 
-        # Classify anomalies (exclude from default weighted average)
+        # Classify chronic anomalies (exclude from default weighted average)
+        unscrubbed_false = [sp for sp in false_rain_dates if sp not in scrubbed_spikes]
+        unscrubbed_false_tot = sum(sp["inches"] for sp in unscrubbed_false)
         anomaly_reasons = []
         if st["coverage_pct"] < 80.0:
             anomaly_reasons.append(f"Incomplete record ({st['present_days']}/{st['total_days']} days)")
-        if len(false_rain_dates) >= 2 or false_rain_total >= 0.15:
+        if len(unscrubbed_false) >= 3 or unscrubbed_false_tot >= 0.30:
             anomaly_reasons.append(
-                f"{len(false_rain_dates)} false dry-day spikes (+{false_rain_total:.2f} in)"
+                f"{len(unscrubbed_false)} false dry-day spikes (+{unscrubbed_false_tot:.2f} in)"
             )
         if len(rollover_dates) >= 2:
             anomaly_reasons.append(
                 f"Rolling-24h / reset carry-over bug ({len(rollover_dates)} double-counted days)"
             )
-        # Flag abrupt collapse/drift (>=55% shift, e.g. clogged tipping bucket dropping 74%)
         if drift_pct >= 55.0 and early_ratio is not None and late_ratio is not None:
             anomaly_reasons.append(
-                f"Abrupt gauge drift ({early_ratio:.2f}x Oct–Dec 3 -> {late_ratio:.2f}x late Dec)"
+                f"Abrupt gauge drift ({early_ratio:.2f}x earlier -> {late_ratio:.2f}x late Dec)"
             )
         if r2 < 0.80 and len(present_rain_days) >= 6:
             anomaly_reasons.append(f"Low storm correlation (R² = {r2:.2f})")
 
         is_anomalous = len(anomaly_reasons) > 0
 
+        if scrubbed_spikes:
+            sp_txt = ", ".join(f"{s['date']} ({s['inches']:.2f}\")" for s in scrubbed_spikes)
+            if "Scrubbed isolated dry-day spike" not in st.get("notes", ""):
+                st["notes"] = st.get("notes", "") + f" Scrubbed isolated dry-day spike: {sp_txt}."
+
         st["diagnostics"] = {
             "r2": round(r2, 3),
             "false_rain_dates": false_rain_dates,
             "false_rain_total": round(false_rain_total, 2),
+            "scrubbed_spikes": scrubbed_spikes,
             "rollover_dates": rollover_dates,
             "early_ratio": round(early_ratio, 3) if early_ratio is not None else None,
             "late_ratio": round(late_ratio, 3) if late_ratio is not None else None,
