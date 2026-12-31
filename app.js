@@ -2258,8 +2258,9 @@
 
     // Responsive chart redraw
     const ro = new ResizeObserver(() => {
+      if (!state.data) return;
       renderChartAndMinimap();
-      if (state.data && state.data.historical_wy) {
+      if (state.data.historical_wy) {
         renderWaterYearChart(buildHouseWYCumulativeCurve());
       }
     });
