@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capistrano Beach Rainfall Tracker (92624)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Capistrano Beach Rainfall Tracker</h1>
+          <p class="subtitle">
+            <span id="home-address">Capistrano Beach, CA 92624</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span id="home-coords" class="mono">33.451°N, 117.657°W</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span>Updated <span id="last-updated">—</span></span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <label class="switch-pill" title="Apply best-guess multiplicative calibration to stations that chronically over- or under-report">
+          <input type="checkbox" id="toggle-bias-correction" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label">Bias Correction</span>
+        </label>
+
+        <label class="switch-pill" title="Automatically exclude stations with sensor faults, rollover bugs, or incomplete records from the weighted average">
+          <input type="checkbox" id="toggle-auto-exclude" checked>
+          <span class="switch-track"></span>
+          <span class="switch-label">Exclude Faulty</span>
+        </label>
+
+        <button type="button" class="btn btn-secondary" id="btn-diagnostics">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          Calibration
+        </button>
+
+        <button type="button" class="btn btn-primary" id="btn-refresh">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          Update Data
+        </button>
+
+        <button type="button" class="btn btn-icon" id="btn-theme" aria-label="Toggle light/dark theme" title="Toggle light/dark theme">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Season KPI Summary Strip -->
+    <section class="kpi-strip" aria-label="Rainfall summary metrics">
+      <article class="kpi-card kpi-primary">
+        <div class="kpi-label">Today (Dec 31)</div>
+        <div class="kpi-value" id="kpi-today">—</div>
+        <div class="kpi-sub" id="kpi-today-sub">—</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Current Storm (Dec 28–31)</div>
+        <div class="kpi-value" id="kpi-storm">—</div>
+        <div class="kpi-sub" id="kpi-storm-sub">—</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">December 2026</div>
+        <div class="kpi-value" id="kpi-dec">—</div>
+        <div class="kpi-sub" id="kpi-dec-sub">—</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Water Year 2026–27 (Oct–Dec)</div>
+        <div class="kpi-value" id="kpi-season">—</div>
+        <div class="kpi-sub" id="kpi-season-sub">—</div>
+      </article>
+    </section>
+
+    <!-- Top 10 Closest Stations Toggle Panel -->
+    <section class="panel stations-panel" aria-label="Nearby weather stations">
+      <div class="panel-header">
+        <div>
+          <h2>10 Closest Weather Underground Stations</h2>
+          <p class="panel-hint">Toggle stations to include on the graph &amp; inverse-distance weighted average. Click any station ID to open its WU dashboard.</p>
+        </div>
+        <div class="preset-group" role="group" aria-label="Station selection presets">
+          <button type="button" class="chip-btn active" data-station-preset="recommended">Recommended (7)</button>
+          <button type="button" class="chip-btn" data-station-preset="anchors">Clean Core (5)</button>
+          <button type="button" class="chip-btn" data-station-preset="davis">Davis / Atlas (3)</button>
+          <button type="button" class="chip-btn" data-station-preset="all">All 10</button>
+          <button type="button" class="chip-btn" data-station-preset="none">Clear</button>
+        </div>
+      </div>
+
+      <div id="station-grid" class="station-grid"></div>
+    </section>
+
+    <!-- Interactive Time-Based Rainfall Graph -->
+    <section class="panel chart-panel" aria-label="Interactive rainfall timeline">
+      <div class="chart-toolbar">
+        <div class="toolbar-left">
+          <div class="segmented" role="group" aria-label="Time range presets">
+            <button type="button" class="seg-btn active" data-range="storm-current">Current Storm (Hourly)</button>
+            <button type="button" class="seg-btn" data-range="storm-dec1">Dec 1 Storm (Hourly)</button>
+            <button type="button" class="seg-btn" data-range="december">December</button>
+            <button type="button" class="seg-btn" data-range="season">Full Season (Oct–Dec)</button>
+          </div>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="segmented" role="group" aria-label="Time resolution">
+            <button type="button" class="seg-btn active" data-res="auto" title="Automatically switches to hourly when zoomed in">Auto</button>
+            <button type="button" class="seg-btn" data-res="hourly" title="Show hourly resolution where available">Hourly</button>
+            <button type="button" class="seg-btn" data-res="daily" title="Show daily totals">Daily</button>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Display mode">
+            <button type="button" class="seg-btn active" data-display="combined" title="Weighted house bars + station lines">Combined</button>
+            <button type="button" class="seg-btn" data-display="cumulative" title="Running cumulative total over visible window">Cumulative</button>
+            <button type="button" class="seg-btn" data-display="house" title="Weighted house estimate bars only">House Only</button>
+          </div>
+
+          <div class="zoom-controls" role="group" aria-label="Zoom controls">
+            <button type="button" class="btn btn-sm" id="btn-zoom-in" title="Zoom in (+)">+</button>
+            <button type="button" class="btn btn-sm" id="btn-zoom-out" title="Zoom out (−)">−</button>
+            <button type="button" class="btn btn-sm" id="btn-zoom-reset" title="Reset to full season">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-meta-bar">
+        <div class="chart-legend" id="chart-legend">
+          <span class="legend-item"><span class="legend-bar"></span> House Est. (Corrected IDW)</span>
+          <span class="legend-item"><span class="legend-dash"></span> Raw IDW Avg</span>
+          <span class="legend-item" id="legend-resolution-badge"></span>
+        </div>
+        <div class="chart-instructions">
+          <span><strong>Drag</strong> to select period</span>
+          <span class="dot-sep">·</span>
+          <span><strong>Scroll</strong> to zoom</span>
+          <span class="dot-sep">·</span>
+          <span><strong>Shift+Drag</strong> or scrub minimap to pan</span>
+        </div>
+      </div>
+
+      <div class="chart-stage" id="chart-stage">
+        <canvas id="main-chart" aria-label="Interactive rainfall chart"></canvas>
+        <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+      </div>
+
+      <div class="minimap-stage" id="minimap-stage" title="Drag highlighted window to pan, or drag edges to zoom">
+        <canvas id="minimap-chart" aria-label="Full season overview minimap"></canvas>
+      </div>
+
+      <!-- Selected Period Totals Bar -->
+      <div id="selection-panel" class="selection-panel is-empty">
+        <div class="selection-empty-msg" id="selection-empty-msg">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/></svg>
+          <span><strong>Tip:</strong> Click and drag anywhere on the graph to highlight a time region and compute exact period totals (down to the hour on storm days).</span>
+        </div>
+
+        <div class="selection-active" id="selection-active" hidden>
+          <div class="selection-header">
+            <div>
+              <span class="badge badge-blue">Selected Period</span>
+              <strong id="sel-range-label">—</strong>
+              <span class="muted" id="sel-duration-label">—</span>
+              <span class="muted" id="sel-res-note"></span>
+            </div>
+            <div class="selection-actions">
+              <button type="button" class="btn btn-sm" id="btn-sel-zoom">Zoom to Selection</button>
+              <button type="button" class="btn btn-sm" id="btn-sel-filter-table">Filter Sheet</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-sel-clear">Clear (Esc)</button>
+            </div>
+          </div>
+
+          <div class="selection-kpis">
+            <div class="sel-kpi highlight">
+              <span class="sel-kpi-label">House Estimate (Corrected IDW)</span>
+              <span class="sel-kpi-val" id="sel-house-corr">—</span>
+            </div>
+            <div class="sel-kpi">
+              <span class="sel-kpi-label">Raw Weighted Average</span>
+              <span class="sel-kpi-val" id="sel-house-raw">—</span>
+            </div>
+            <div class="sel-kpi">
+              <span class="sel-kpi-label">Bias Adjustment</span>
+              <span class="sel-kpi-val" id="sel-bias-delta">—</span>
+            </div>
+            <div class="sel-kpi">
+              <span class="sel-kpi-label">Peak Intensity</span>
+              <span class="sel-kpi-val" id="sel-peak">—</span>
+            </div>
+          </div>
+
+          <div class="selection-stations" id="sel-station-breakdown"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Totals Sheet -->
+    <section class="panel table-panel" aria-label="Daily rainfall totals sheet">
+      <div class="panel-header">
+        <div>
+          <h2>Daily Rainfall Totals Sheet</h2>
+          <p class="panel-hint">Click any date row to zoom the graph to that day. Hover or switch value mode to compare raw vs. bias-corrected readings.</p>
+        </div>
+
+        <div class="table-controls">
+          <div class="segmented" role="group" aria-label="Row filter">
+            <button type="button" class="seg-btn active" data-table-filter="rain">Rain Days</button>
+            <button type="button" class="seg-btn" data-table-filter="all">All Days (92)</button>
+            <button type="button" class="seg-btn" data-table-filter="selection" id="btn-filter-selection" disabled>Selected Range</button>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Cell value mode">
+            <button type="button" class="seg-btn active" data-cell-mode="raw" title="Show each station's raw WU reading (with multiplier in header)">Station Raw</button>
+            <button type="button" class="seg-btn" data-cell-mode="corrected" title="Show each station's bias-corrected reading">Station Corrected</button>
+          </div>
+
+          <label class="inline-check">
+            <input type="checkbox" id="toggle-all-cols">
+            <span>All 10 cols</span>
+          </label>
+
+          <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="daily-table" id="daily-table">
+          <thead id="daily-thead"></thead>
+          <tbody id="daily-tbody"></tbody>
+          <tfoot id="daily-tfoot"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Calibration & Diagnostics Dialog -->
+  <dialog id="dialog-diagnostics" class="modal-dialog">
+    <div class="modal-head">
+      <div>
+        <h3>Station Calibration &amp; Anomaly Diagnostics</h3>
+        <p class="panel-hint">How weights, faulty exclusions, and chronic under/over-reporting multipliers are calculated against the clean anchor cluster.</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-dialog="dialog-diagnostics" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="method-box">
+        <div><strong>Spatial Weighting (IDW):</strong> <span class="mono">w = 1 / (distance_mi + 0.25)^1.5</span> normalized across active non-excluded stations.</div>
+        <div><strong>Anomaly Auto-Exclusion:</strong> Flags stations with ≥2 false dry-day spikes, rolling-24h reset carry-over bugs, &lt;80% seasonal coverage, abrupt temporal drift (≥55%), or low storm correlation (<span class="mono">R² &lt; 0.80</span>).</div>
+        <div><strong>Bias Correction:</strong> Estimates each gauge's chronic multiplicative offset from storm-volume ratio vs. the clean anchor median (<span id="diag-anchors" class="mono"></span>). Adjust any multiplier below to override live.</div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="diag-table">
+          <thead>
+            <tr>
+              <th>Station</th>
+              <th>Dist</th>
+              <th>Hardware</th>
+              <th class="num">Cov%</th>
+              <th class="num">R²</th>
+              <th class="num">Bias</th>
+              <th class="num">Multiplier</th>
+              <th class="num">Raw Season</th>
+              <th class="num">Corrected</th>
+              <th>Diagnostics</th>
+            </tr>
+          </thead>
+          <tbody id="diag-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn btn-secondary" id="btn-reset-multipliers">Reset Multipliers to Auto</button>
+      <button type="button" class="btn btn-primary" data-close-dialog="dialog-diagnostics">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Refresh / Python Updater Dialog -->
+  <dialog id="dialog-refresh" class="modal-dialog modal-sm">
+    <div class="modal-head">
+      <div>
+        <h3>Update Weather Underground Data</h3>
+        <p class="panel-hint">Fast concurrent downloads via <code>scripts/update_rainfall.py</code>.</p>
+      </div>
+      <button type="button" class="btn btn-icon" data-close-dialog="dialog-refresh" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="refresh-server-box" class="refresh-box">
+        <p id="refresh-status-text" class="muted">Checking local server connection…</p>
+
+        <div id="refresh-live-controls" hidden>
+          <label class="field-label" for="input-api-key">
+            Weather Underground PWS API Key <span class="muted">(optional if already in <code>.env</code>)</span>
+          </label>
+          <input type="password" id="input-api-key" class="text-input" placeholder="Leave blank to use WU_API_KEY from .env" autocomplete="off">
+
+          <div class="refresh-btn-row">
+            <button type="button" class="btn btn-primary" id="btn-run-incremental">Fast Refresh (Last 7d Hourly)</button>
+            <button type="button" class="btn btn-secondary" id="btn-run-backfill">Backfill All Hourly (Oct–Dec)</button>
+          </div>
+          <div id="refresh-result" class="refresh-result" hidden></div>
+        </div>
+      </div>
+
+      <div class="cli-box">
+        <h4>Terminal Quick Commands</h4>
+        <p class="panel-hint">Add <code>WU_API_KEY=your_key</code> to <code>.env</code> (free at <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">wunderground.com/member/api-keys</a>), then run:</p>
+        <pre><code># Start local server (enables live Refresh button)
+python3 scripts/serve.py
+
+# Fast 7-day hourly + today update (~2 sec)
+python3 scripts/update_rainfall.py
+
+# Backfill hourly data for EVERY past rainy day
+python3 scripts/update_rainfall.py --backfill-hourly</code></pre>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" data-close-dialog="dialog-refresh">Close</button>
+    </div>
+  </dialog>
+
+  <script src="data/rainfall_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
