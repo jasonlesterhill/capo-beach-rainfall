@@ -5,7 +5,7 @@
     "lon": -117.657
   },
   "collected_at": "2026-12-31T11:15:00-08:00",
-  "noaa_updated_at": "2026-12-31T11:47:44-08:00",
+  "noaa_updated_at": "2026-12-31T12:51:37-08:00",
   "date_range": {
     "start": "2026-10-01",
     "end": "2026-12-31"
@@ -664,12 +664,12 @@
       "lat": 33.45868,
       "lon": -117.6263,
       "elev_ft": 318,
-      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7\u20138 AM obs)",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0111/detail",
       "color": "#0d9488",
-      "notes": "Manual 4\" gauge read ~7 AM daily (storm totals may split across D and D+1; NCEI lags ~2 days).",
+      "notes": "Manual 4\" gauge read ~7\u20138 AM daily (live CoCoRaHS feed + NCEI archive; storm totals reflect 24h ending 7\u20138 AM).",
       "missing_dates": [
         "2026-10-02",
         "2026-10-03",
@@ -723,18 +723,17 @@
         "2026-12-27",
         "2026-12-28",
         "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-12-30"
       ],
       "source": "NOAA",
       "is_reference": true,
       "distance_mi": 1.85,
       "bearing": "ENE",
       "spatial_weight_raw": 0.0,
-      "coverage_pct": 41.3,
-      "present_days": 38,
+      "coverage_pct": 42.4,
+      "present_days": 39,
       "total_days": 92,
-      "latest_date": "2026-12-05",
+      "latest_date": "2026-12-31",
       "diagnostics": {
         "r2": 0.918,
         "storms_matched": 6,
@@ -755,8 +754,8 @@
         "bias_label": "NOAA Ref (-17% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 7.6,
-        "season_corrected_total": 7.6
+        "season_raw_total": 8.35,
+        "season_corrected_total": 8.35
       },
       "rank": 11
     },
@@ -769,11 +768,11 @@
       "lon": -117.6685,
       "elev_ft": 180,
       "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0070/detail",
       "color": "#0369a1",
-      "notes": "Most consistent nearby NOAA reference gauge (read ~7 AM daily; NCEI lags ~2 days).",
+      "notes": "Most consistent nearby NOAA reference gauge (live CoCoRaHS feed + NCEI archive; 24h ending 7 AM daily).",
       "missing_dates": [
         "2026-10-02",
         "2026-10-15",
@@ -782,23 +781,20 @@
         "2026-10-28",
         "2026-12-13",
         "2026-12-15",
-        "2026-12-19",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-12-19"
       ],
       "source": "NOAA",
       "is_reference": true,
       "distance_mi": 3.49,
       "bearing": "N",
       "spatial_weight_raw": 0.0,
-      "coverage_pct": 88.0,
-      "present_days": 81,
+      "coverage_pct": 91.3,
+      "present_days": 84,
       "total_days": 92,
-      "latest_date": "2026-12-28",
+      "latest_date": "2026-12-31",
       "diagnostics": {
         "r2": 0.963,
-        "storms_matched": 7,
+        "storms_matched": 8,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "rollover_dates": [],
@@ -810,14 +806,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.88,
-        "bias_pct": -12.0,
+        "est_bias_ratio": 0.903,
+        "bias_pct": -9.7,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-12% vs WU)",
+        "bias_label": "NOAA Ref (-10% vs WU)",
         "bias_category": "noaa",
         "default_included": true,
-        "season_raw_total": 8.12,
-        "season_corrected_total": 8.12
+        "season_raw_total": 10.1,
+        "season_corrected_total": 10.1
       },
       "rank": 12
     },
@@ -830,11 +826,11 @@
       "lon": -117.69324,
       "elev_ft": 390,
       "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-      "network": "NOAA NCEI / CoCoRaHS",
+      "network": "NOAA / CoCoRaHS Live",
       "status": "NOAA Active",
       "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0112/detail",
       "color": "#4f46e5",
-      "notes": "Manual 4\" gauge read ~7 AM daily (coastal hills NW; NCEI lags ~2 days).",
+      "notes": "Manual 4\" gauge read ~7 AM daily (live CoCoRaHS feed + NCEI archive; coastal hills NW).",
       "missing_dates": [
         "2026-11-11",
         "2026-11-12",
@@ -848,23 +844,20 @@
         "2026-11-25",
         "2026-11-26",
         "2026-11-27",
-        "2026-11-28",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31"
+        "2026-11-28"
       ],
       "source": "NOAA",
       "is_reference": true,
       "distance_mi": 3.62,
       "bearing": "NW",
       "spatial_weight_raw": 0.0,
-      "coverage_pct": 82.6,
-      "present_days": 76,
+      "coverage_pct": 85.9,
+      "present_days": 79,
       "total_days": 92,
-      "latest_date": "2026-12-28",
+      "latest_date": "2026-12-31",
       "diagnostics": {
-        "r2": 0.939,
-        "storms_matched": 6,
+        "r2": 0.933,
+        "storms_matched": 7,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "rollover_dates": [],
@@ -876,14 +869,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.745,
-        "bias_pct": -25.5,
+        "est_bias_ratio": 0.784,
+        "bias_pct": -21.6,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-26% vs WU)",
+        "bias_label": "NOAA Ref (-22% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 5.79,
-        "season_corrected_total": 5.79
+        "season_raw_total": 7.62,
+        "season_corrected_total": 7.62
       },
       "rank": 13
     },
@@ -915,7 +908,7 @@
       "total_days": 92,
       "latest_date": "2026-12-31",
       "diagnostics": {
-        "r2": 0.674,
+        "r2": 0.727,
         "storms_matched": 8,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -928,14 +921,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.483,
-        "bias_pct": -51.7,
+        "est_bias_ratio": 0.498,
+        "bias_pct": -50.2,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-52% vs WU)",
+        "bias_label": "NOAA Ref (-50% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 5.36,
-        "season_corrected_total": 5.36
+        "season_raw_total": 5.53,
+        "season_corrected_total": 5.53
       },
       "rank": 14
     }
@@ -2736,8 +2729,8 @@
         "KCASANCL296": 0.35,
         "KCASANCL81": 0.17,
         "US1CAOR0111": null,
-        "US1CAOR0070": null,
-        "US1CAOR0112": null,
+        "US1CAOR0070": 0.38,
+        "US1CAOR0112": 0.36,
         "USW00093184": null
       }
     },
@@ -2756,8 +2749,8 @@
         "KCASANCL296": 0.71,
         "KCASANCL81": 0.25,
         "US1CAOR0111": null,
-        "US1CAOR0070": null,
-        "US1CAOR0112": null,
+        "US1CAOR0070": 0.19,
+        "US1CAOR0112": 0.16,
         "USW00093184": 0.186
       }
     },
@@ -2775,10 +2768,10 @@
         "KCASANCL214": 0.79,
         "KCASANCL296": 1.03,
         "KCASANCL81": 0.38,
-        "US1CAOR0111": null,
-        "US1CAOR0070": null,
-        "US1CAOR0112": null,
-        "USW00093184": 0.244
+        "US1CAOR0111": 0.75,
+        "US1CAOR0070": 1.41,
+        "US1CAOR0112": 1.31,
+        "USW00093184": 0.414
       }
     }
   ],
@@ -4523,7 +4516,7 @@
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
-        "USW00093184": 0.0
+        "USW00093184": 0.091
       }
     },
     {
@@ -4544,7 +4537,7 @@
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
-        "USW00093184": 0.0
+        "USW00093184": 0.079
       }
     }
   ]
