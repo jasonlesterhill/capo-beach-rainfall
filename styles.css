@@ -646,7 +646,7 @@ body {
   border: 1px solid var(--border);
   overflow: hidden;
   cursor: crosshair;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .chart-stage.is-panning { cursor: grabbing; }
@@ -667,7 +667,7 @@ body {
   border: 1px solid var(--border);
   overflow: hidden;
   cursor: ew-resize;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .minimap-stage canvas {
