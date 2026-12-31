@@ -42,6 +42,7 @@
     customMultipliers: {}, // stationId -> number override
     resolutionMode: "auto", // "auto" | "hourly" | "daily"
     displayMode: "combined", // "combined" | "cumulative" | "house"
+    showHistAvgInCum: true,
     tableFilter: "rain", // "rain" | "all" | "selection"
     cellMode: "raw", // "raw" | "corrected"
     showAllCols: false,
@@ -59,6 +60,10 @@
     hourlyBuckets: [],
     hourlyDateSet: new Set(),
     stationById: new Map(),
+    // Water Year comparison panel state
+    wySpan: "full", // "full" (Oct-Sep) | "ytd" (Oct-Today)
+    wyEnabledYears: new Set([2027, 2026, 2025, 2024, 2023]),
+    wyHoverIdx: null,
   };
 
   // DOM References
@@ -68,6 +73,8 @@
     lastUpdated: document.getElementById("last-updated"),
     toggleBias: document.getElementById("toggle-bias-correction"),
     toggleExclude: document.getElementById("toggle-auto-exclude"),
+    wrapHistAvg: document.getElementById("wrap-hist-avg"),
+    toggleHistAvg: document.getElementById("toggle-hist-avg"),
     stationGrid: document.getElementById("station-grid"),
     noaaGrid: document.getElementById("noaa-grid"),
     kpiToday: document.getElementById("kpi-today"),
@@ -108,6 +115,12 @@
     refreshLiveControls: document.getElementById("refresh-live-controls"),
     inputApiKey: document.getElementById("input-api-key"),
     refreshResult: document.getElementById("refresh-result"),
+    wyPanel: document.getElementById("wy-panel"),
+    wyKpis: document.getElementById("wy-kpis"),
+    wyYearChips: document.getElementById("wy-year-chips"),
+    wyStage: document.getElementById("wy-chart-stage"),
+    wyCanvas: document.getElementById("wy-chart"),
+    wyTooltip: document.getElementById("wy-tooltip"),
   };
 
   // --- Weighting & Calibration Math ---
@@ -512,6 +525,22 @@
     if (state.displayMode === "cumulative") {
       let runCorr = 0, runRaw = 0;
       const runSt = new Map(state.data.stations.map((s) => [s.id, 0]));
+      const hwy = state.data.historical_wy;
+      const avgCumArr = hwy && hwy.daily_avg_cum ? hwy.daily_avg_cum : null;
+      const wyStartMs = hwy ? parseLocalDate(`${hwy.current_wy - 1}-10-01`) : 0;
+
+      // Baseline historical cumulative at start of visible window so curve starts at 0.00"
+      const histCumAt = (ms) => {
+        if (!avgCumArr || !avgCumArr.length) return null;
+        const dayFloat = (ms - wyStartMs) / DAY_MS;
+        if (dayFloat < 0) return 0;
+        const idx = Math.min(avgCumArr.length - 1, Math.floor(dayFloat));
+        const frac = Math.max(0, Math.min(1, dayFloat - idx));
+        const prev = idx > 0 ? avgCumArr[idx - 1] : 0;
+        return prev + (avgCumArr[idx] - prev) * frac;
+      };
+      const baseHist = points.length > 0 ? (histCumAt(points[0].startMs) ?? 0) : 0;
+
       return {
         res,
         points: points.map((p) => {
@@ -528,10 +557,12 @@
               cumVals[st.id] = null;
             }
           }
+          const hVal = histCumAt(p.endMs);
           return {
             ...p,
             plotHouseCorr: runCorr,
             plotHouseRaw: runRaw,
+            plotHistAvg: hVal !== null ? Math.max(0, hVal - baseHist) : null,
             plotValues: cumVals,
           };
         }),
@@ -613,6 +644,9 @@
       // For daily-fallback in hourly intensity mode, scale daily bar visually to daily value
       if (p.plotHouseCorr > maxY) maxY = p.plotHouseCorr;
       if (p.plotHouseRaw > maxY) maxY = p.plotHouseRaw;
+      if (state.displayMode === "cumulative" && state.showHistAvgInCum && p.plotHistAvg !== null && p.plotHistAvg !== undefined) {
+        if (p.plotHistAvg > maxY) maxY = p.plotHistAvg;
+      }
       if (state.displayMode !== "house") {
         for (const st of selectedStations) {
           const v = p.plotValues[st.id];
@@ -820,6 +854,22 @@
       ctx.restore();
     }
 
+    if (state.displayMode === "cumulative" && state.showHistAvgInCum && points.length > 0 && points[0].plotHistAvg !== null && points[0].plotHistAvg !== undefined) {
+      ctx.save();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const cx = timeToX((p.startMs + p.endMs) / 2, plotW);
+        const cy = valToY(p.plotHistAvg);
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (state.biasCorrection && points.length > 0) {
       ctx.save();
       ctx.strokeStyle = rawLineColor;
@@ -1003,6 +1053,7 @@
       <div class="tt-title"><span>${titleStr}</span><span style="opacity:0.7">${unitStr}</span></div>
       <div class="tt-row tt-hero"><span>House Est. (${state.biasCorrection ? "Corrected" : "Raw"})</span><span>${hit.plotHouseCorr.toFixed(2)}"</span></div>
       ${state.biasCorrection ? `<div class="tt-row"><span>Raw Weighted Avg</span><span>${hit.plotHouseRaw.toFixed(2)}"</span></div>` : ""}
+      ${state.displayMode === "cumulative" && state.showHistAvgInCum && hit.plotHistAvg !== null && hit.plotHistAvg !== undefined ? `<div class="tt-row" style="color:#fbbf24;font-weight:700"><span>8-Yr Hist. Avg (NOAA)</span><span>${hit.plotHistAvg.toFixed(2)}"</span></div>` : ""}
       ${rows ? `<div class="tt-divider"></div>${rows}` : ""}
       ${fallbackNote}
     `;
@@ -1256,6 +1307,454 @@
         }).join("")}
       </tr>
     `;
+  }
+
+  // --- Historical Water Year Daily Cumulative Comparison ---
+  const WY_COLORS = {
+    2027: "#0d9488", // Current NOAA SJC (bold teal)
+    2026: "#f59e0b", // 2025-26 (amber - prev Oct-Dec high)
+    2025: "#ef4444", // 2024-25 (red - bone-dry fall)
+    2024: "#8b5cf6", // 2023-24 (violet)
+    2023: "#2563eb", // 2022-23 (royal blue - monster 26.7" winter)
+    2022: "#ec4899", // 2021-22 (pink)
+    2021: "#94a3b8", // 2020-21 (slate)
+    2020: "#10b981", // 2019-20 (emerald)
+    2019: "#f97316", // 2018-19 (orange)
+  };
+
+  function wyDayToCalendarLabel(idx) {
+    // Use non-leap reference Water Year (2026-10-01 + idx days)
+    const d = new Date(2026, 9, 1 + idx);
+    return fmtMonthDay.format(d);
+  }
+
+  function buildHouseWYCumulativeCurve() {
+    // Map current Water Year daily house estimate onto Water Year day index (Oct 1 = 0)
+    const hwy = state.data.historical_wy;
+    if (!hwy) return [];
+    const wyStartStr = `${hwy.current_wy - 1}-10-01`;
+    const wyStartMs = parseLocalDate(wyStartStr);
+    const byIdx = new Map();
+    let maxIdx = 0;
+    for (const b of state.dailyBuckets) {
+      if (b.startMs < wyStartMs) continue;
+      const idx = Math.min(364, Math.round((b.startMs - wyStartMs) / DAY_MS));
+      const w = computeWeightedBucket(b.values).corrected ?? 0;
+      byIdx.set(idx, (byIdx.get(idx) || 0) + w);
+      if (idx > maxIdx) maxIdx = idx;
+    }
+    const curve = [];
+    let run = 0;
+    for (let i = 0; i <= maxIdx; i++) {
+      run += byIdx.get(i) || 0;
+      curve.push(run);
+    }
+    return curve;
+  }
+
+  function buildYearCumulativeCurve(yrObj, maxLen) {
+    const curve = [];
+    let run = 0;
+    const limit = yrObj.is_current ? Math.min(maxLen, (yrObj.max_day_idx ?? 0) + 1) : maxLen;
+    for (let i = 0; i < limit; i++) {
+      run += yrObj.daily_rain[String(i)] || 0;
+      curve.push(run);
+    }
+    return curve;
+  }
+
+  function renderWaterYearPanel() {
+    const hwy = state.data.historical_wy;
+    if (!hwy || !hwy.years || hwy.years.length === 0) {
+      el.wyPanel.hidden = true;
+      return;
+    }
+    el.wyPanel.hidden = false;
+
+    const curYr = hwy.years.find((y) => y.is_current);
+    const histYears = hwy.years.filter((y) => !y.is_current);
+    const houseCurve = buildHouseWYCumulativeCurve();
+    const houseTotal = houseCurve.length ? houseCurve[houseCurve.length - 1] : 0;
+    const sjcYtd = curYr ? curYr.ytd_total : 0;
+    const avgYtd = hwy.avg_ytd || 0.01;
+    const pctAvg = Math.round((sjcYtd / avgYtd) * 100);
+    const deltaAvg = sjcYtd - avgYtd;
+    const pctFull = hwy.avg_full > 0 ? Math.round((sjcYtd / hwy.avg_full) * 100) : 0;
+
+    // Compute rank among all years for Oct 1 -> today
+    const sortedYtd = [...hwy.years].sort((a, b) => b.ytd_total - a.ytd_total);
+    const rankIdx = sortedYtd.findIndex((y) => y.is_current) + 1;
+    const prevBest = histYears.reduce((best, y) => (!best || y.ytd_total > best.ytd_total ? y : best), null);
+    const todayCal = wyDayToCalendarLabel(hwy.current_day_idx);
+
+    el.wyKpis.innerHTML = `
+      <div class="wy-kpi is-accent">
+        <div class="wy-kpi-label">Pace vs. Normal (Oct 1–${todayCal})</div>
+        <div class="wy-kpi-val">${pctAvg}% of avg</div>
+        <div class="wy-kpi-sub">NOAA SJC: ${sjcYtd.toFixed(2)}" vs ${avgYtd.toFixed(2)}" avg (${deltaAvg >= 0 ? "+" : ""}${deltaAvg.toFixed(2)}")</div>
+      </div>
+      <div class="wy-kpi">
+        <div class="wy-kpi-label">Your House Est. (WU)</div>
+        <div class="wy-kpi-val">${houseTotal.toFixed(2)} in</div>
+        <div class="wy-kpi-sub">${state.biasCorrection ? "Bias-corrected IDW" : "Raw IDW"} thru ${todayCal}</div>
+      </div>
+      <div class="wy-kpi">
+        <div class="wy-kpi-label">Rank (Past ${hwy.years.length} Years)</div>
+        <div class="wy-kpi-val">#${rankIdx} Wettest</div>
+        <div class="wy-kpi-sub">Prev high: ${prevBest ? `${prevBest.ytd_total.toFixed(2)}" (${prevBest.label})` : "—"}</div>
+      </div>
+      <div class="wy-kpi">
+        <div class="wy-kpi-label">Share of Normal Full Year</div>
+        <div class="wy-kpi-val">${pctFull}%</div>
+        <div class="wy-kpi-sub">of ${hwy.avg_full.toFixed(2)}" full-yr avg (Oct–Sep)</div>
+      </div>
+    `;
+
+    // Chips: House WU + 8-Yr Avg + every Water Year
+    const accent = getCSSVar("--accent") || "#0284c7";
+    const avgCol = getCSSVar("--chart-raw-line") || "#475569";
+    const yearChipsHtml = [...hwy.years].reverse().map((y) => {
+      const col = WY_COLORS[y.wy] || "#64748b";
+      const active = state.wyEnabledYears.has(y.wy);
+      const valTxt = y.is_current ? `${y.ytd_total.toFixed(2)}"` : `${y.ytd_total.toFixed(1)}" / ${y.full_total.toFixed(1)}"`;
+      return `
+        <button type="button" class="wy-chip ${active ? "is-active" : ""}" data-wy-year="${y.wy}" style="--wy-col:${col}" title="${y.label}: ${y.ytd_total.toFixed(2)} in thru ${todayCal}${y.is_current ? "" : `, ${y.full_total.toFixed(2)} in full Water Year`}">
+          <span class="wy-chip-line"></span>
+          <span>${y.label}${y.is_current ? " NOAA" : ""}</span>
+          <span class="muted">${valTxt}</span>
+        </button>
+      `;
+    }).join("");
+
+    el.wyYearChips.innerHTML = `
+      <span class="wy-chip is-active" style="--wy-col:${accent};cursor:default">
+        <span class="wy-chip-line"></span>
+        <span>2026–27 House (WU)</span>
+        <span class="muted">${houseTotal.toFixed(2)}"</span>
+      </span>
+      <span class="wy-chip is-active" style="--wy-col:${avgCol};cursor:default">
+        <span class="wy-chip-line is-dashed"></span>
+        <span>${hwy.historical_year_count}-Yr Avg</span>
+        <span class="muted">${hwy.avg_ytd.toFixed(1)}" / ${hwy.avg_full.toFixed(1)}"</span>
+      </span>
+      ${yearChipsHtml}
+    `;
+
+    el.wyYearChips.querySelectorAll("[data-wy-year]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const wy = Number(btn.dataset.wyYear);
+        if (state.wyEnabledYears.has(wy)) state.wyEnabledYears.delete(wy);
+        else state.wyEnabledYears.add(wy);
+        document.querySelectorAll("[data-wy-preset]").forEach((b) => b.classList.remove("active"));
+        renderWaterYearPanel();
+      });
+    });
+
+    renderWaterYearChart(houseCurve);
+  }
+
+  function renderWaterYearChart(houseCurve) {
+    const hwy = state.data.historical_wy;
+    if (!hwy) return;
+    const { ctx, w, h } = setupCanvas(el.wyCanvas);
+    const pad = { top: 18, right: 20, bottom: 32, left: 50 };
+    const plotW = w - pad.left - pad.right;
+    const plotH = h - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const maxDay = state.wySpan === "ytd" ? Math.max(30, hwy.current_day_idx) : 364;
+    const xForDay = (idx) => pad.left + (idx / maxDay) * plotW;
+
+    // Build visible curves
+    const activeYears = hwy.years.filter((y) => state.wyEnabledYears.has(y.wy));
+    const curvesByWy = new Map();
+    let maxY = 1.0;
+
+    for (const v of houseCurve.slice(0, maxDay + 1)) {
+      if (v > maxY) maxY = v;
+    }
+    if (hwy.daily_max_cum.length) {
+      for (let i = 0; i <= maxDay; i++) {
+        if (hwy.daily_max_cum[i] > maxY) maxY = hwy.daily_max_cum[i];
+      }
+    }
+    for (const y of activeYears) {
+      const c = buildYearCumulativeCurve(y, maxDay + 1);
+      curvesByWy.set(y.wy, c);
+      const last = c.length ? c[c.length - 1] : 0;
+      if (last > maxY) maxY = last;
+    }
+
+    const yMax = niceMaxY(maxY * 1.1);
+    const yForVal = (v) => pad.top + plotH - (v / yMax) * plotH;
+
+    const gridColor = getCSSVar("--chart-grid");
+    const axisColor = getCSSVar("--chart-axis");
+    const accent = getCSSVar("--accent");
+    const avgCol = getCSSVar("--chart-raw-line");
+
+    // 1. Horizontal gridlines & Y labels
+    ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= 5; i++) {
+      const val = (yMax / 5) * i;
+      const y = yForVal(val);
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + plotW, y);
+      ctx.stroke();
+      ctx.fillStyle = axisColor;
+      ctx.fillText(`${val.toFixed(yMax < 4 ? 1 : 0)}"`, pad.left - 8, y);
+    }
+
+    // 2. Month boundary gridlines & labels (Oct=0, Nov=31, Dec=61, Jan=92, ...)
+    const monthStarts = [
+      { idx: 0, lbl: "Oct" }, { idx: 31, lbl: "Nov" }, { idx: 61, lbl: "Dec" },
+      { idx: 92, lbl: "Jan" }, { idx: 123, lbl: "Feb" }, { idx: 151, lbl: "Mar" },
+      { idx: 182, lbl: "Apr" }, { idx: 212, lbl: "May" }, { idx: 243, lbl: "Jun" },
+      { idx: 273, lbl: "Jul" }, { idx: 304, lbl: "Aug" }, { idx: 335, lbl: "Sep" },
+    ];
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    for (const m of monthStarts) {
+      if (m.idx > maxDay) continue;
+      const x = xForDay(m.idx);
+      ctx.strokeStyle = gridColor;
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top);
+      ctx.lineTo(x, pad.top + plotH);
+      ctx.stroke();
+      ctx.fillStyle = axisColor;
+      ctx.fillText(m.lbl, x + 4, pad.top + plotH + 8);
+    }
+
+    // 3. Historical min–max shaded envelope
+    if (hwy.daily_min_cum.length && hwy.daily_max_cum.length) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i <= maxDay; i++) {
+        const x = xForDay(i), y = yForVal(hwy.daily_max_cum[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      for (let i = maxDay; i >= 0; i--) {
+        ctx.lineTo(xForDay(i), yForVal(hwy.daily_min_cum[i]));
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(148, 163, 184, 0.13)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Today vertical marker in full-year view
+    if (state.wySpan === "full" && hwy.current_day_idx <= maxDay) {
+      const tx = xForDay(hwy.current_day_idx);
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(tx, pad.top);
+      ctx.lineTo(tx, pad.top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.9;
+      ctx.font = "700 10px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Today (${wyDayToCalendarLabel(hwy.current_day_idx)})`, tx + 5, pad.top + 4);
+      ctx.restore();
+    }
+
+    // 5. Historical past year curves
+    for (const y of activeYears) {
+      if (y.is_current) continue;
+      const c = curvesByWy.get(y.wy) || [];
+      if (!c.length) continue;
+      ctx.save();
+      ctx.strokeStyle = WY_COLORS[y.wy] || "#64748b";
+      ctx.lineWidth = 1.65;
+      ctx.globalAlpha = 0.78;
+      ctx.beginPath();
+      c.forEach((v, i) => {
+        const x = xForDay(i), py = yForVal(v);
+        if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. 8-Year Average dashed curve
+    if (hwy.daily_avg_cum.length) {
+      ctx.save();
+      ctx.strokeStyle = avgCol;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= maxDay; i++) {
+        const x = xForDay(i), py = yForVal(hwy.daily_avg_cum[i]);
+        if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Current 2026-27 NOAA SJC bold teal curve
+    const curYr = activeYears.find((y) => y.is_current);
+    if (curYr) {
+      const c = curvesByWy.get(curYr.wy) || [];
+      if (c.length) {
+        ctx.save();
+        ctx.strokeStyle = WY_COLORS[curYr.wy] || "#0d9488";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        c.forEach((v, i) => {
+          const x = xForDay(i), py = yForVal(v);
+          if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+        });
+        ctx.stroke();
+        const lx = xForDay(c.length - 1), ly = yForVal(c[c.length - 1]);
+        ctx.fillStyle = WY_COLORS[curYr.wy] || "#0d9488";
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 8. Current 2026-27 Your House (WU) bold accent curve
+    if (houseCurve.length) {
+      const lim = Math.min(houseCurve.length, maxDay + 1);
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < lim; i++) {
+        const x = xForDay(i), py = yForVal(houseCurve[i]);
+        if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+      }
+      ctx.stroke();
+      const lx = xForDay(lim - 1), ly = yForVal(houseCurve[lim - 1]);
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 9. Hover crosshair
+    if (state.wyHoverIdx !== null && state.wyHoverIdx <= maxDay) {
+      const hx = xForDay(state.wyHoverIdx);
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, pad.top);
+      ctx.lineTo(hx, pad.top + plotH);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Baseline
+    ctx.strokeStyle = getCSSVar("--border-strong");
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, pad.top + plotH);
+    ctx.lineTo(pad.left + plotW, pad.top + plotH);
+    ctx.stroke();
+  }
+
+  function bindWaterYearInteractions() {
+    el.wyCanvas.addEventListener("pointermove", (ev) => {
+      const hwy = state.data && state.data.historical_wy;
+      if (!hwy) return;
+      const rect = el.wyCanvas.getBoundingClientRect();
+      const pad = { top: 18, right: 20, bottom: 32, left: 50 };
+      const plotW = rect.width - pad.left - pad.right;
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      if (x < pad.left || x > rect.width - pad.right || y < pad.top || y > rect.height - pad.bottom) {
+        state.wyHoverIdx = null;
+        el.wyTooltip.hidden = true;
+        renderWaterYearChart(buildHouseWYCumulativeCurve());
+        return;
+      }
+
+      const maxDay = state.wySpan === "ytd" ? Math.max(30, hwy.current_day_idx) : 364;
+      const dayIdx = Math.max(0, Math.min(maxDay, Math.round(((x - pad.left) / plotW) * maxDay)));
+      state.wyHoverIdx = dayIdx;
+      const houseCurve = buildHouseWYCumulativeCurve();
+      renderWaterYearChart(houseCurve);
+
+      const calLbl = wyDayToCalendarLabel(dayIdx);
+      const avgV = hwy.daily_avg_cum[dayIdx] ?? 0;
+      const houseV = dayIdx < houseCurve.length ? houseCurve[dayIdx] : null;
+      const activeYears = [...hwy.years].reverse().filter((yr) => state.wyEnabledYears.has(yr.wy));
+
+      const rows = activeYears.map((yr) => {
+        const c = buildYearCumulativeCurve(yr, dayIdx + 1);
+        const v = dayIdx < c.length ? c[dayIdx] : null;
+        if (v === null) return "";
+        const col = WY_COLORS[yr.wy] || "#64748b";
+        const pct = yr.is_current && avgV > 0.05 ? ` (${Math.round((v / avgV) * 100)}%)` : "";
+        return `
+          <div class="tt-row" style="${yr.is_current ? "font-weight:700" : ""}">
+            <span class="tt-name"><span class="tt-dot" style="background:${col}"></span>${yr.label}${yr.is_current ? " NOAA" : ""}</span>
+            <span>${v.toFixed(2)}"${pct}</span>
+          </div>
+        `;
+      }).join("");
+
+      el.wyTooltip.innerHTML = `
+        <div class="tt-title"><span>Thru ${calLbl}</span><span style="opacity:0.7">Day ${dayIdx + 1}</span></div>
+        ${houseV !== null ? `<div class="tt-row tt-hero"><span>2026–27 House (WU)</span><span>${houseV.toFixed(2)}"</span></div>` : ""}
+        <div class="tt-row"><span>${hwy.historical_year_count}-Yr Average</span><span>${avgV.toFixed(2)}"</span></div>
+        ${rows ? `<div class="tt-divider"></div>${rows}` : ""}
+      `;
+      el.wyTooltip.hidden = false;
+
+      const ttW = el.wyTooltip.offsetWidth;
+      const ttH = el.wyTooltip.offsetHeight;
+      let left = x + 16;
+      if (left + ttW > rect.width - 10) left = x - ttW - 16;
+      left = Math.max(8, left);
+      const top = Math.min(Math.max(8, y - 20), rect.height - ttH - 8);
+      el.wyTooltip.style.left = `${left}px`;
+      el.wyTooltip.style.top = `${top}px`;
+    });
+
+    el.wyCanvas.addEventListener("pointerleave", () => {
+      state.wyHoverIdx = null;
+      el.wyTooltip.hidden = true;
+      renderWaterYearChart(buildHouseWYCumulativeCurve());
+    });
+
+    document.querySelectorAll("[data-wy-span]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.wySpan = btn.dataset.wySpan;
+        document.querySelectorAll("[data-wy-span]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderWaterYearPanel();
+      });
+    });
+
+    document.querySelectorAll("[data-wy-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const hwy = state.data && state.data.historical_wy;
+        if (!hwy) return;
+        document.querySelectorAll("[data-wy-preset]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (btn.dataset.wyPreset === "all") {
+          state.wyEnabledYears = new Set(hwy.years.map((y) => y.wy));
+        } else {
+          state.wyEnabledYears = new Set([hwy.current_wy, 2026, 2025, 2024, 2023]);
+        }
+        renderWaterYearPanel();
+      });
+    });
   }
 
   // --- Diagnostics Modal ---
@@ -1639,8 +2138,14 @@
       btn.addEventListener("click", () => {
         state.displayMode = btn.dataset.display;
         document.querySelectorAll("[data-display]").forEach((b) => b.classList.toggle("active", b === btn));
+        el.wrapHistAvg.hidden = state.displayMode !== "cumulative";
         renderChartAndMinimap();
       });
+    });
+
+    el.toggleHistAvg.addEventListener("change", () => {
+      state.showHistAvgInCum = el.toggleHistAvg.checked;
+      renderChartAndMinimap();
     });
 
     // Zoom buttons
@@ -1740,6 +2245,7 @@
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("capo-rain-theme", next);
       renderChartAndMinimap();
+      renderWaterYearPanel();
     });
 
     // Keyboard shortcuts
@@ -1751,9 +2257,15 @@
     });
 
     // Responsive chart redraw
-    const ro = new ResizeObserver(() => renderChartAndMinimap());
+    const ro = new ResizeObserver(() => {
+      renderChartAndMinimap();
+      if (state.data && state.data.historical_wy) {
+        renderWaterYearChart(buildHouseWYCumulativeCurve());
+      }
+    });
     ro.observe(el.chartStage);
     ro.observe(el.minimapStage);
+    ro.observe(el.wyStage);
   }
 
   function renderAll() {
@@ -1761,6 +2273,7 @@
     renderStationGrid();
     renderChartAndMinimap();
     renderSelectionPanel();
+    renderWaterYearPanel();
     renderDailyTable();
   }
 
@@ -1772,6 +2285,7 @@
     }
     bindControls();
     bindChartInteractions();
+    bindWaterYearInteractions();
 
     if (window.RAINFALL_DATA) {
       ingestDataset(window.RAINFALL_DATA);
