@@ -69,6 +69,7 @@
     toggleBias: document.getElementById("toggle-bias-correction"),
     toggleExclude: document.getElementById("toggle-auto-exclude"),
     stationGrid: document.getElementById("station-grid"),
+    noaaGrid: document.getElementById("noaa-grid"),
     kpiToday: document.getElementById("kpi-today"),
     kpiTodaySub: document.getElementById("kpi-today-sub"),
     kpiStorm: document.getElementById("kpi-storm"),
@@ -119,12 +120,13 @@
   }
 
   function isStationExcludedFromAvg(st) {
+    if (st.is_reference) return true;
     return state.autoExcludeFaulty && st.diagnostics.is_anomalous;
   }
 
   function getContributingStations() {
     return state.data.stations.filter(
-      (st) => state.selectedIds.has(st.id) && !isStationExcludedFromAvg(st)
+      (st) => !st.is_reference && state.selectedIds.has(st.id) && !isStationExcludedFromAvg(st)
     );
   }
 
@@ -372,86 +374,102 @@
     el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kSeason.houseRaw)} · Oct 1–Dec 31`;
   }
 
-  // --- Render Station Toggle Cards ---
+  // --- Render Station Toggle Cards (WU + NOAA Reference Benchmarks) ---
+  function buildStationCard(st, normWeights) {
+    const selected = state.selectedIds.has(st.id);
+    const isRef = Boolean(st.is_reference);
+    const excluded = !isRef && isStationExcludedFromAvg(st);
+    const mult = getMultiplier(st);
+    const wt = normWeights.get(st.id) || 0;
+
+    const card = document.createElement("div");
+    card.className = [
+      "station-card",
+      selected ? "is-selected" : "",
+      isRef ? "is-noaa" : "",
+      st.diagnostics.is_anomalous ? "is-anomalous" : "",
+      excluded ? "is-excluded" : "",
+    ].filter(Boolean).join(" ");
+    card.style.setProperty("--st-color", st.color);
+    card.dataset.stationId = st.id;
+
+    const reasons = st.diagnostics.anomaly_reasons;
+    if (reasons.length > 0) {
+      card.title = `${st.id} (${st.name}) — ${reasons.join(" · ")}`;
+    } else if (isRef) {
+      card.title = `${st.id} (${st.name}) · ${st.hardware} · Storm R²=${st.diagnostics.r2} · ${st.notes}`;
+    } else {
+      card.title = `${st.id} (${st.name}) · ${st.hardware} · R²=${st.diagnostics.r2}`;
+    }
+
+    let badgeClass = "badge-good";
+    if (isRef) badgeClass = "badge-blue";
+    else if (st.diagnostics.is_anomalous) badgeClass = "badge-bad";
+    else if (st.calibration.bias_category === "over" || st.calibration.bias_category === "under") badgeClass = "badge-warn";
+    else if (st.calibration.bias_category === "slight_high" || st.calibration.bias_category === "slight_low") badgeClass = "badge-blue";
+
+    let weightText = "off";
+    if (isRef) weightText = selected ? "ref" : "off";
+    else if (selected && excluded) weightText = "excl.";
+    else if (selected) weightText = `${Math.round(wt * 100)}%`;
+
+    const seasonCorr = st.calibration.season_raw_total * mult;
+    const rightTag = isRef
+      ? `R² ${st.diagnostics.r2.toFixed(2)}`
+      : (state.biasCorrection && mult !== 1 ? `×${mult.toFixed(2)}` : "×1.00");
+    const seasonStr = !isRef && state.biasCorrection && mult !== 1 && !excluded
+      ? `${st.calibration.season_raw_total.toFixed(1)}→${seasonCorr.toFixed(1)}"`
+      : `${st.calibration.season_raw_total.toFixed(2)}"`;
+    const displayId = st.short_id || st.id;
+    const metaLeft = isRef
+      ? `${st.distance_mi.toFixed(1)} mi ${st.bearing} · thru ${(st.latest_date || "—").slice(5)}`
+      : `${st.distance_mi.toFixed(2)} mi ${st.bearing} · ${st.elev_ft}ft`;
+
+    card.innerHTML = `
+      <div class="station-top">
+        <div class="station-id-wrap">
+          <input type="checkbox" class="station-check" ${selected ? "checked" : ""} aria-label="Toggle ${displayId}">
+          <span class="station-dot"></span>
+          <a class="station-link" href="${st.url}" target="_blank" rel="noopener" title="Open ${st.id} source page">${displayId} ↗</a>
+        </div>
+        <span class="station-weight">${weightText}</span>
+      </div>
+      <div class="station-name">${st.name}</div>
+      <div class="station-meta">
+        <span>${metaLeft}</span>
+        <strong>${seasonStr}</strong>
+      </div>
+      <div class="station-badges">
+        <span class="badge ${badgeClass}">${st.calibration.bias_label}</span>
+        <span class="mult-tag mono">${rightTag}</span>
+      </div>
+    `;
+
+    card.addEventListener("click", (ev) => {
+      if (ev.target.closest("a.station-link")) return;
+      if (ev.target.classList.contains("station-check")) {
+        if (ev.target.checked) state.selectedIds.add(st.id);
+        else state.selectedIds.delete(st.id);
+      } else {
+        if (state.selectedIds.has(st.id)) state.selectedIds.delete(st.id);
+        else state.selectedIds.add(st.id);
+      }
+      if (!isRef) clearPresetActive();
+      renderAll();
+    });
+
+    return card;
+  }
+
   function renderStationGrid() {
     const normWeights = getNormalizedWeights();
     el.stationGrid.innerHTML = "";
+    el.noaaGrid.innerHTML = "";
 
     for (const st of state.data.stations) {
-      const selected = state.selectedIds.has(st.id);
-      const excluded = isStationExcludedFromAvg(st);
-      const mult = getMultiplier(st);
-      const wt = normWeights.get(st.id) || 0;
-
-      const card = document.createElement("div");
-      card.className = [
-        "station-card",
-        selected ? "is-selected" : "",
-        st.diagnostics.is_anomalous ? "is-anomalous" : "",
-        excluded ? "is-excluded" : "",
-      ].filter(Boolean).join(" ");
-      card.style.setProperty("--st-color", st.color);
-      card.dataset.stationId = st.id;
-
-      const reasons = st.diagnostics.anomaly_reasons;
-      if (reasons.length > 0) {
-        card.title = `${st.id} (${st.name}) — ${reasons.join(" · ")}`;
-      } else {
-        card.title = `${st.id} (${st.name}) · ${st.hardware} · R²=${st.diagnostics.r2}`;
-      }
-
-      let badgeClass = "badge-good";
-      if (st.diagnostics.is_anomalous) badgeClass = "badge-bad";
-      else if (st.calibration.bias_category === "over" || st.calibration.bias_category === "under") badgeClass = "badge-warn";
-      else if (st.calibration.bias_category === "slight_high" || st.calibration.bias_category === "slight_low") badgeClass = "badge-blue";
-
-      let weightText = "off";
-      if (selected && excluded) weightText = "excl.";
-      else if (selected) weightText = `${Math.round(wt * 100)}%`;
-
-      const seasonCorr = st.calibration.season_raw_total * mult;
-      const multLabel = state.biasCorrection && mult !== 1
-        ? `×${mult.toFixed(2)}`
-        : "×1.00";
-      const seasonStr = state.biasCorrection && mult !== 1 && !excluded
-        ? `${st.calibration.season_raw_total.toFixed(1)}→${seasonCorr.toFixed(1)}"`
-        : `${st.calibration.season_raw_total.toFixed(2)}"`;
-
-      card.innerHTML = `
-        <div class="station-top">
-          <div class="station-id-wrap">
-            <input type="checkbox" class="station-check" ${selected ? "checked" : ""} aria-label="Toggle ${st.id}">
-            <span class="station-dot"></span>
-            <a class="station-link" href="${st.url}" target="_blank" rel="noopener" title="Open ${st.id} on Weather Underground">${st.id} ↗</a>
-          </div>
-          <span class="station-weight">${weightText}</span>
-        </div>
-        <div class="station-name">${st.name}</div>
-        <div class="station-meta">
-          <span>${st.distance_mi.toFixed(2)} mi ${st.bearing} · ${st.elev_ft}ft</span>
-          <strong>${seasonStr}</strong>
-        </div>
-        <div class="station-badges">
-          <span class="badge ${badgeClass}">${st.calibration.bias_label}</span>
-          <span class="mult-tag mono">${multLabel}</span>
-        </div>
-      `;
-
-      // Clicking card toggles station (unless clicking external WU link)
-      card.addEventListener("click", (ev) => {
-        if (ev.target.closest("a.station-link")) return;
-        if (ev.target.classList.contains("station-check")) {
-          if (ev.target.checked) state.selectedIds.add(st.id);
-          else state.selectedIds.delete(st.id);
-        } else {
-          if (state.selectedIds.has(st.id)) state.selectedIds.delete(st.id);
-          else state.selectedIds.add(st.id);
-        }
-        clearPresetActive();
-        renderAll();
-      });
-
-      el.stationGrid.appendChild(card);
+      const card = buildStationCard(st, normWeights);
+      if (st.is_reference) el.noaaGrid.appendChild(card);
+      else el.stationGrid.appendChild(card);
     }
   }
 
@@ -740,12 +758,14 @@
     // 5. Plot selected individual stations (lines + subtle dots) in Combined or Cumulative mode
     if (state.displayMode !== "house") {
       for (const st of selectedStations) {
-        const excluded = isStationExcludedFromAvg(st);
+        const isRef = Boolean(st.is_reference);
+        const excluded = !isRef && isStationExcludedFromAvg(st);
         ctx.save();
         ctx.strokeStyle = st.color;
-        ctx.lineWidth = excluded ? 1.4 : 1.75;
-        ctx.globalAlpha = excluded ? 0.55 : 0.88;
+        ctx.lineWidth = isRef ? 2.1 : (excluded ? 1.4 : 1.75);
+        ctx.globalAlpha = excluded ? 0.55 : 0.9;
         if (excluded) ctx.setLineDash([4, 3]);
+        else if (isRef) ctx.setLineDash([7, 3]);
 
         ctx.beginPath();
         let started = false;
@@ -966,9 +986,11 @@
           valTxt = `${plotV.toFixed(2)}"`;
         }
       }
+      const excl = !st.is_reference && isStationExcludedFromAvg(st);
+      const tag = st.is_reference ? " (NOAA)" : (excl ? " (excl)" : "");
       return `
         <div class="tt-row" style="${excl ? "opacity:0.6" : ""}">
-          <span class="tt-name"><span class="tt-dot" style="background:${st.color}"></span>${st.id}${excl ? " (excl)" : ""}</span>
+          <span class="tt-name"><span class="tt-dot" style="background:${st.color}"></span>${st.short_id || st.id}${tag}</span>
           <span>${valTxt}</span>
         </div>
       `;
@@ -1048,18 +1070,20 @@
       const raw = totals.perStationRaw.get(st.id) || 0;
       const mult = getMultiplier(st);
       const corr = raw * mult;
-      const excl = isStationExcludedFromAvg(st);
+      const isRef = Boolean(st.is_reference);
+      const excl = !isRef && isStationExcludedFromAvg(st);
       const wt = Math.round((normWeights.get(st.id) || 0) * 100);
       const valStr = obs === 0
         ? "no data"
         : (state.biasCorrection && mult !== 1 ? `${corr.toFixed(2)}" (raw ${raw.toFixed(2)}")` : `${raw.toFixed(2)}"`);
+      const roleStr = isRef ? "NOAA ref" : (excl ? "excl." : `${wt}% wt`);
 
       return `
         <div class="sel-st-pill ${excl ? "is-excluded" : ""}">
           <span class="station-dot" style="background:${st.color}"></span>
-          <strong>${st.id}</strong>
+          <strong>${st.short_id || st.id}</strong>
           <span>${valStr}</span>
-          <span class="muted">${excl ? "excl." : `${wt}% wt`}</span>
+          <span class="muted">${roleStr}</span>
         </div>
       `;
     }).join("");
@@ -1128,13 +1152,14 @@
           <span class="th-sub">unadjusted</span>
         </th>
         ${cols.map((st) => {
-          const excl = isStationExcludedFromAvg(st);
+          const isRef = Boolean(st.is_reference);
+          const excl = !isRef && isStationExcludedFromAvg(st);
           const wt = Math.round((normWeights.get(st.id) || 0) * 100);
           const m = getMultiplier(st);
-          const sub = excl ? "excluded" : `${wt}% · ×${m.toFixed(2)}`;
+          const sub = isRef ? "NOAA ref" : (excl ? "excluded" : `${wt}% · ×${m.toFixed(2)}`);
           return `
             <th class="th-sortable ${excl ? "col-excluded" : ""}" data-sort="${st.id}" title="${st.name} (${st.distance_mi} mi ${st.bearing})">
-              <span class="tt-dot" style="display:inline-block;background:${st.color};margin-right:4px"></span>${st.id}${sortArrow(st.id)}
+              <span class="tt-dot" style="display:inline-block;background:${st.color};margin-right:4px"></span>${st.short_id || st.id}${sortArrow(st.id)}
               <span class="th-sub">${sub}</span>
             </th>
           `;
@@ -1170,7 +1195,7 @@
 
       const cells = cols.map((st) => {
         const rawV = r.values[st.id];
-        const excl = isStationExcludedFromAvg(st);
+        const excl = !st.is_reference && isStationExcludedFromAvg(st);
         if (rawV === null || rawV === undefined) {
           return `<td class="num cell-missing ${excl ? "col-excluded" : ""}">—</td>`;
         }
@@ -1227,7 +1252,7 @@
         <td class="num col-house">${fmtNum(sumHouseCorr)} in</td>
         <td class="num">${fmtNum(sumHouseRaw)} in</td>
         ${cols.map((st) => {
-          const excl = isStationExcludedFromAvg(st);
+          const excl = !st.is_reference && isStationExcludedFromAvg(st);
           return `<td class="num ${excl ? "col-excluded" : ""}">${fmtNum(sumStations.get(st.id))}</td>`;
         }).join("")}
       </tr>
@@ -1245,9 +1270,11 @@
         : c.correction_multiplier;
       const corrTotal = c.season_raw_total * curMult;
 
-      const reasonHtml = d.anomaly_reasons.length > 0
-        ? `<span class="badge badge-bad">Excluded</span> ${d.anomaly_reasons.join("; ")}`
-        : `<span class="badge badge-good">Clean</span> ${st.notes}`;
+      const reasonHtml = st.is_reference
+        ? `<span class="badge badge-blue">NOAA Ref</span> ${st.notes}`
+        : (d.anomaly_reasons.length > 0
+          ? `<span class="badge badge-bad">Excluded</span> ${d.anomaly_reasons.join("; ")}`
+          : `<span class="badge badge-good">Clean</span> ${st.notes}`);
 
       return `
         <tr>
@@ -1560,25 +1587,38 @@
       renderAll();
     });
 
-    // Station presets
+    // Station presets (preserve NOAA selection state)
     document.querySelectorAll("[data-station-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.stationPreset;
         document.querySelectorAll("[data-station-preset]").forEach((b) => b.classList.toggle("active", b === btn));
-        const stations = state.data.stations;
+        const wuStations = state.data.stations.filter((s) => !s.is_reference);
+        const keptNoaa = state.data.stations.filter((s) => s.is_reference && state.selectedIds.has(s.id)).map((s) => s.id);
+        let picked = [];
         if (p === "recommended") {
-          state.selectedIds = new Set(stations.filter((s) => s.calibration.default_included).map((s) => s.id));
+          picked = wuStations.filter((s) => s.calibration.default_included).map((s) => s.id);
         } else if (p === "anchors") {
-          state.selectedIds = new Set(state.data.anchor_station_ids);
+          picked = state.data.anchor_station_ids;
         } else if (p === "davis") {
-          state.selectedIds = new Set(["KCACAPIS62", "KCASANCL97", "KCADANAP62"]);
+          picked = ["KCACAPIS62", "KCASANCL97", "KCADANAP62"];
         } else if (p === "all") {
-          state.selectedIds = new Set(stations.map((s) => s.id));
+          picked = wuStations.map((s) => s.id);
         } else if (p === "none") {
-          state.selectedIds = new Set();
+          picked = [];
         }
+        state.selectedIds = new Set([...picked, ...keptNoaa]);
         renderAll();
       });
+    });
+
+    document.getElementById("btn-noaa-all").addEventListener("click", () => {
+      state.data.stations.filter((s) => s.is_reference).forEach((s) => state.selectedIds.add(s.id));
+      renderAll();
+    });
+
+    document.getElementById("btn-noaa-none").addEventListener("click", () => {
+      state.data.stations.filter((s) => s.is_reference).forEach((s) => state.selectedIds.delete(s.id));
+      renderAll();
     });
 
     // Range presets
@@ -1677,6 +1717,7 @@
       el.refreshDialog.showModal();
     });
 
+    document.getElementById("btn-run-noaa").addEventListener("click", () => triggerLiveRefresh("noaa"));
     document.getElementById("btn-run-incremental").addEventListener("click", () => triggerLiveRefresh("incremental"));
     document.getElementById("btn-run-backfill").addEventListener("click", () => triggerLiveRefresh("backfill_hourly"));
 
