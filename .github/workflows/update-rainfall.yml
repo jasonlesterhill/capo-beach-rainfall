@@ -1,0 +1,63 @@
+name: Update Rainfall Data
+
+on:
+  schedule:
+    # Run every 3 hours (UTC)
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Update mode (incremental = fast 7-day hourly, backfill_hourly = all past rainy days, full_season = Oct 1 to today)"
+        required: false
+        default: "incremental"
+        type: choice
+        options:
+          - incremental
+          - backfill_hourly
+          - full_season
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest Weather Underground PWS data & recalibrate
+        env:
+          WU_API_KEY: ${{ secrets.WU_API_KEY }}
+        run: |
+          if [ -z "$WU_API_KEY" ]; then
+            echo "WU_API_KEY repository secret is not configured yet."
+            echo "Add it under Settings -> Secrets and variables -> Actions -> New repository secret (name: WU_API_KEY)."
+            exit 0
+          fi
+
+          MODE="${{ github.event.inputs.mode || 'incremental' }}"
+          if [ "$MODE" = "backfill_hourly" ]; then
+            python3 scripts/update_rainfall.py --backfill-hourly
+          elif [ "$MODE" = "full_season" ]; then
+            python3 scripts/update_rainfall.py --full-season
+          else
+            python3 scripts/update_rainfall.py
+          fi
+
+      - name: Commit and push updated rainfall data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet data/; then
+            echo "No data changes to commit."
+          else
+            git add data/
+            git commit -m "Update rainfall data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi
