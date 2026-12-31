@@ -15,7 +15,9 @@ Stations tracked:
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import io
 import json
 import sys
 import urllib.parse
@@ -34,20 +36,22 @@ RAW_PATH = ROOT / "data" / "raw_collected.json"
 NOAA_STATIONS = [
     {
         "id": "US1CAOR0111",
+        "cocorahs_id": "CA-OR-111",
         "short_id": "NOAA-SC1",
         "name": "NOAA San Clemente 1.2 NW",
         "city": "San Clemente, CA",
         "lat": 33.45868,
         "lon": -117.62630,
         "elev_ft": 318,
-        "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-        "network": "NOAA NCEI / CoCoRaHS",
+        "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7–8 AM obs)",
+        "network": "NOAA / CoCoRaHS Live",
         "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0111/detail",
         "color": "#0d9488",
-        "obs_note": "Manual 4\" gauge read ~7 AM daily (storm totals may split across D and D+1; NCEI lags ~2 days).",
+        "obs_note": "Manual 4\" gauge read ~7–8 AM daily (live CoCoRaHS feed + NCEI archive; storm totals reflect 24h ending 7–8 AM).",
     },
     {
         "id": "US1CAOR0070",
+        "cocorahs_id": "CA-OR-70",
         "short_id": "NOAA-SJC",
         "name": "NOAA San Juan Capistrano 0.9 W",
         "city": "San Juan Capistrano, CA",
@@ -55,13 +59,14 @@ NOAA_STATIONS = [
         "lon": -117.66850,
         "elev_ft": 180,
         "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-        "network": "NOAA NCEI / CoCoRaHS",
+        "network": "NOAA / CoCoRaHS Live",
         "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0070/detail",
         "color": "#0369a1",
-        "obs_note": "Most consistent nearby NOAA reference gauge (read ~7 AM daily; NCEI lags ~2 days).",
+        "obs_note": "Most consistent nearby NOAA reference gauge (live CoCoRaHS feed + NCEI archive; 24h ending 7 AM daily).",
     },
     {
         "id": "US1CAOR0112",
+        "cocorahs_id": "CA-OR-112",
         "short_id": "NOAA-LN",
         "name": "NOAA Laguna Niguel 2.4 SSE",
         "city": "Laguna Niguel, CA",
@@ -69,10 +74,10 @@ NOAA_STATIONS = [
         "lon": -117.69324,
         "elev_ft": 390,
         "hardware": "NOAA CoCoRaHS 4\" Manual Cylinder (7 AM obs)",
-        "network": "NOAA NCEI / CoCoRaHS",
+        "network": "NOAA / CoCoRaHS Live",
         "url": "https://www.ncei.noaa.gov/cdo-web/datasets/GHCND/stations/GHCND:US1CAOR0112/detail",
         "color": "#4f46e5",
-        "obs_note": "Manual 4\" gauge read ~7 AM daily (coastal hills NW; NCEI lags ~2 days).",
+        "obs_note": "Manual 4\" gauge read ~7 AM daily (live CoCoRaHS feed + NCEI archive; coastal hills NW).",
     },
     {
         "id": "USW00093184",
@@ -123,6 +128,53 @@ def fetch_ncei_daily(station_ids: list[str], start_str: str, end_str: str) -> di
         p = r.get("PRCP")
         if sid in by_st and d and p not in (None, ""):
             by_st[sid][d] = round(float(p), 3)
+    return by_st
+
+
+def fetch_cocorahs_live(start_str: str, end_str: str, id_map: dict[str, str]) -> dict[str, dict[str, float]]:
+    """
+    Fetch live zero-lag CoCoRaHS daily reports for Orange County (CA-OR) directly from
+    data.cocorahs.org (bypasses NCEI's 2-3 day archive ingest lag; zero API key).
+    id_map maps CoCoRaHS StationNumber (e.g. 'CA-OR-70') -> GHCND ID ('US1CAOR0070').
+    """
+    s_dt = dt.date.fromisoformat(start_str)
+    e_dt = dt.date.fromisoformat(end_str)
+    # Pull last 14 days live (or full range if <= 31 days) to stay fast and light
+    live_start = max(s_dt, e_dt - dt.timedelta(days=20))
+    params = urllib.parse.urlencode({
+        "ReportType": "Daily",
+        "dtf": "1",
+        "Format": "CSV",
+        "State": "CA",
+        "County": "OR",
+        "ReportDateType": "reportdate",
+        "StartDate": live_start.strftime("%m/%d/%Y"),
+        "EndDate": e_dt.strftime("%m/%d/%Y"),
+        "TimesInGMT": "False",
+    })
+    url = f"https://data.cocorahs.org/export/exportreports.aspx?{params}"
+    req = urllib.request.Request(url, headers={"User-Agent": "CapoBeachRainfallTracker/1.0"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        text = resp.read().decode("utf-8", errors="ignore")
+
+    by_st: dict[str, dict[str, float]] = {ghcn: {} for ghcn in id_map.values()}
+    reader = csv.DictReader(io.StringIO(text))
+    for row in reader:
+        st_num = (row.get("StationNumber") or "").strip()
+        if st_num not in id_map:
+            continue
+        obs_date = (row.get("ObservationDate") or "").strip()
+        raw_amt = (row.get("TotalPrecipAmt") or "").strip()
+        if not obs_date or not raw_amt or raw_amt.upper() == "NA":
+            continue
+        if raw_amt.upper() == "T":
+            val = 0.0
+        else:
+            try:
+                val = round(float(raw_amt), 3)
+            except ValueError:
+                continue
+        by_st[id_map[st_num]][obs_date] = val
     return by_st
 
 
@@ -182,6 +234,16 @@ def update_noaa() -> dict[str, Any]:
     print(f"Fetching NOAA NCEI daily summaries ({start_str} -> {end_str}) for {', '.join(sids)}...")
     ncei_daily = fetch_ncei_daily(sids, start_str, end_str)
 
+    # Overlay zero-lag live CoCoRaHS reports (fills NCEI's 2-3 day archive delay!)
+    coco_map = {s["cocorahs_id"]: s["id"] for s in NOAA_STATIONS if s.get("cocorahs_id")}
+    coco_live: dict[str, dict[str, float]] = {}
+    if coco_map:
+        try:
+            print(f"Fetching live zero-lag CoCoRaHS reports ({', '.join(coco_map.keys())})...")
+            coco_live = fetch_cocorahs_live(start_str, end_str, coco_map)
+        except Exception as exc:
+            print(f"  CoCoRaHS live warning: {exc}", file=sys.stderr)
+
     existing_noaa = {s["id"]: s for s in raw.get("noaa_stations", [])}
     out_noaa = []
 
@@ -189,6 +251,10 @@ def update_noaa() -> dict[str, Any]:
         sid = cfg["id"]
         prev = existing_noaa.get(sid, {})
         daily_obs = dict(ncei_daily.get(sid, {}))
+        # Merge live CoCoRaHS values on top of NCEI archive
+        for d_str, val in coco_live.get(sid, {}).items():
+            if start_str <= d_str <= end_str:
+                daily_obs[d_str] = val
         hourly_obs = dict(prev.get("hourly", {}))
 
         # Supplement KSNA with live NWS hourly observations for recent days (fills NCEI 2-day lag!)
