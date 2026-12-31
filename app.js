@@ -1953,17 +1953,6 @@
       }
     });
 
-    // Wheel zoom centered on cursor
-    el.mainCanvas.addEventListener("wheel", (ev) => {
-      ev.preventDefault();
-      const rect = el.mainCanvas.getBoundingClientRect();
-      const x = Math.max(PAD.left, Math.min(rect.width - PAD.right, ev.clientX - rect.left));
-      const plotW = rect.width - PAD.left - PAD.right;
-      const anchorMs = xToTime(x, plotW);
-      const factor = ev.deltaY > 0 ? 1.24 : 0.80;
-      zoomAround(factor, anchorMs);
-    }, { passive: false });
-
     // Minimap scrub/pan
     let mmDrag = null; // "move" | "left" | "right"
     let mmStartX = 0;
