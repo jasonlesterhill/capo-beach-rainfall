@@ -977,7 +977,7 @@
       const rawV = hit.values[st.id];
       const plotV = hit.plotValues[st.id];
       const mult = getMultiplier(st);
-      const excl = isStationExcludedFromAvg(st);
+      const excl = !st.is_reference && isStationExcludedFromAvg(st);
       let valTxt = "—";
       if (rawV !== null && rawV !== undefined) {
         if (state.biasCorrection && mult !== 1 && state.displayMode !== "cumulative") {
@@ -986,7 +986,6 @@
           valTxt = `${plotV.toFixed(2)}"`;
         }
       }
-      const excl = !st.is_reference && isStationExcludedFromAvg(st);
       const tag = st.is_reference ? " (NOAA)" : (excl ? " (excl)" : "");
       return `
         <div class="tt-row" style="${excl ? "opacity:0.6" : ""}">
