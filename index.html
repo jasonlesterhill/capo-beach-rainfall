@@ -70,12 +70,12 @@
         <div class="kpi-sub" id="kpi-storm-sub">—</div>
       </article>
       <article class="kpi-card">
-        <div class="kpi-label">December 2026</div>
+        <div class="kpi-label">Water Year 2026–27 (Oct–Dec)</div>
         <div class="kpi-value" id="kpi-dec">—</div>
         <div class="kpi-sub" id="kpi-dec-sub">—</div>
       </article>
       <article class="kpi-card">
-        <div class="kpi-label">Water Year 2026–27 (Oct–Dec)</div>
+        <div class="kpi-label">Past 12 Months (2026)</div>
         <div class="kpi-value" id="kpi-season">—</div>
         <div class="kpi-sub" id="kpi-season-sub">—</div>
       </article>
@@ -119,10 +119,10 @@
       <div class="chart-toolbar">
         <div class="toolbar-left">
           <div class="segmented" role="group" aria-label="Time range presets">
-            <button type="button" class="seg-btn active" data-range="storm-current">Current Storm (Hourly)</button>
-            <button type="button" class="seg-btn" data-range="storm-dec1">Dec 1 Storm (Hourly)</button>
-            <button type="button" class="seg-btn" data-range="december">December</button>
-            <button type="button" class="seg-btn" data-range="season">Full Season (Oct–Dec)</button>
+            <button type="button" class="seg-btn active" data-range="30d">Last 30 Days</button>
+            <button type="button" class="seg-btn" data-range="storm-current">Current Storm (1h)</button>
+            <button type="button" class="seg-btn" data-range="water-year">Water Year (Oct–Dec)</button>
+            <button type="button" class="seg-btn" data-range="year">Full Year (12 Mo)</button>
           </div>
         </div>
 
@@ -262,7 +262,7 @@
         <div class="table-controls">
           <div class="segmented" role="group" aria-label="Row filter">
             <button type="button" class="seg-btn active" data-table-filter="rain">Rain Days</button>
-            <button type="button" class="seg-btn" data-table-filter="all">All Days (92)</button>
+            <button type="button" class="seg-btn" data-table-filter="all" id="btn-filter-all-days">All Days (365)</button>
             <button type="button" class="seg-btn" data-table-filter="selection" id="btn-filter-selection" disabled>Selected Range</button>
           </div>
 
