@@ -2,8 +2,8 @@ name: Daily Rainfall Update
 
 on:
   schedule:
-    # Daily at 14:30 UTC (6:30 AM PST / 7:30 AM PDT)
-    - cron: "30 14 * * *"
+    # Daily at 16:30 UTC (8:30 AM PST / 9:30 AM PDT — right after 7–8 AM CoCoRaHS reports)
+    - cron: "30 16 * * *"
   workflow_dispatch:
     inputs:
       mode:
