@@ -632,7 +632,7 @@
     if (res === "hourly" && hasHourlyPts && !hasFallbackPts) {
       el.legendResBadge.innerHTML = `<span class="badge badge-blue">1-Hour Resolution</span>`;
     } else if (res === "hourly" && hasHourlyPts && hasFallbackPts) {
-      el.legendResBadge.innerHTML = `<span class="badge badge-blue">Mixed: Hourly (Dec 1, 29–31) + Daily</span>`;
+      el.legendResBadge.innerHTML = `<span class="badge badge-blue">1-Hour Rain Resolution (${state.hourlyDateSet.size} storm days)</span>`;
     } else {
       el.legendResBadge.innerHTML = `<span class="badge badge-good">Daily Totals</span>`;
     }
@@ -2287,15 +2287,20 @@
     bindChartInteractions();
     bindWaterYearInteractions();
 
-    if (window.RAINFALL_DATA) {
-      ingestDataset(window.RAINFALL_DATA);
-    } else {
-      fetch("data/rainfall_data.json")
-        .then((r) => r.json())
+    // On http/https (GitHub Pages or local server), always fetch fresh JSON with cache-busting
+    // so updates appear immediately without requiring a hard reload; fall back to window.RAINFALL_DATA for file://
+    if (window.location.protocol !== "file:") {
+      fetch(`data/rainfall_data.json?t=${Date.now()}`, { cache: "no-store" })
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
         .then((d) => ingestDataset(d))
-        .catch((err) => {
-          console.error("Failed to load rainfall data:", err);
+        .catch(() => {
+          if (window.RAINFALL_DATA) ingestDataset(window.RAINFALL_DATA);
         });
+    } else if (window.RAINFALL_DATA) {
+      ingestDataset(window.RAINFALL_DATA);
     }
   }
 
