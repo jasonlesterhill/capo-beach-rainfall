@@ -24,6 +24,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
+import update_noaa  # noqa: E402
 import update_rainfall  # noqa: E402
 
 
@@ -64,6 +65,14 @@ class RainfallHandler(http.server.SimpleHTTPRequestHandler):
                 req_json = {}
 
             mode = req_json.get("mode", "incremental")
+            if mode == "noaa":
+                try:
+                    dataset = update_noaa.update_noaa()
+                    self._send_json(200, {"ok": True, "data": dataset})
+                except Exception as exc:
+                    self._send_json(500, {"ok": False, "error": str(exc)})
+                return
+
             api_key = update_rainfall.load_api_key(req_json.get("apiKey"))
             if not api_key and mode != "recalibrate":
                 self._send_json(400, {
