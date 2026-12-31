@@ -98,6 +98,20 @@
       </div>
 
       <div id="station-grid" class="station-grid"></div>
+
+      <div class="noaa-section">
+        <div class="noaa-header">
+          <div>
+            <h3>Official NOAA Reference Gauges <span class="badge badge-blue">Keyless Daily Cloud Sync</span></h3>
+            <p class="panel-hint">Calibrated NOAA NCEI (CoCoRaHS 4&quot; manual cylinders, 7 AM obs) &amp; NWS ASOS benchmarks. Overlay on graph &amp; sheet without altering your local 0.5-mi WU weighted average.</p>
+          </div>
+          <div class="preset-group">
+            <button type="button" class="chip-btn" id="btn-noaa-all">All 4 NOAA</button>
+            <button type="button" class="chip-btn" id="btn-noaa-none">Hide NOAA</button>
+          </div>
+        </div>
+        <div id="noaa-grid" class="noaa-grid"></div>
+      </div>
     </section>
 
     <!-- Interactive Time-Based Rainfall Graph -->
@@ -225,7 +239,7 @@
 
           <label class="inline-check">
             <input type="checkbox" id="toggle-all-cols">
-            <span>All 10 cols</span>
+            <span>All 14 cols</span>
           </label>
 
           <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
@@ -307,8 +321,9 @@
           <input type="password" id="input-api-key" class="text-input" placeholder="Leave blank to use WU_API_KEY from .env" autocomplete="off">
 
           <div class="refresh-btn-row">
-            <button type="button" class="btn btn-primary" id="btn-run-incremental">Fast Refresh (Last 7d Hourly)</button>
-            <button type="button" class="btn btn-secondary" id="btn-run-backfill">Backfill All Hourly (Oct–Dec)</button>
+            <button type="button" class="btn btn-primary" id="btn-run-noaa">Refresh NOAA (Free, No Key)</button>
+            <button type="button" class="btn btn-secondary" id="btn-run-incremental">WU 7-Day Hourly (Needs Key)</button>
+            <button type="button" class="btn btn-secondary" id="btn-run-backfill">WU Backfill Hourly</button>
           </div>
           <div id="refresh-result" class="refresh-result" hidden></div>
         </div>
