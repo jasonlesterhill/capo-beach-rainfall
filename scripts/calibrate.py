@@ -504,6 +504,7 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
         "stations": stations_out,
         "daily": daily_rows,
         "hourly": hourly_rows,
+        "historical_wy": raw.get("historical_wy"),
     }
 
     # Write JSON & JS bundle (so file:// works with zero CORS issues)
