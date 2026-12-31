@@ -260,8 +260,10 @@
       : fmtDateTime.format(dtCollected);
 
     if (!preserveSelection) {
-      applyRangePreset("storm-current", false);
+      applyRangePreset("30d", false);
     }
+    const allDaysBtn = document.getElementById("btn-filter-all-days");
+    if (allDaysBtn) allDaysBtn.textContent = `All Days (${state.dailyBuckets.length})`;
     renderAll();
   }
 
@@ -285,22 +287,21 @@
     });
 
     const endMs = state.maxTime;
-    if (preset === "storm-current") {
-      // Dec 29 00:00 -> latest hour on Dec 31 (+ small padding)
+    if (preset === "30d") {
+      state.viewStart = Math.max(state.minTime, endMs - 30 * DAY_MS);
+      state.viewEnd = endMs;
+    } else if (preset === "storm-current") {
       const s = parseLocalDate("2026-12-29");
       const lastDay = state.dailyBuckets[state.dailyBuckets.length - 1];
-      const e = lastDay ? lastDay.startMs + 13 * HOUR_MS : endMs;
+      const e = lastDay ? lastDay.startMs + 14 * HOUR_MS : endMs;
       state.viewStart = Math.max(state.minTime, s);
       state.viewEnd = Math.min(state.maxTime, e);
-    } else if (preset === "storm-dec1") {
-      state.viewStart = parseLocalDate("2026-12-01");
-      state.viewEnd = parseLocalDate("2026-12-01") + DAY_MS;
-    } else if (preset === "december") {
-      state.viewStart = parseLocalDate("2026-12-01");
-      state.viewEnd = state.maxTime;
+    } else if (preset === "water-year") {
+      state.viewStart = Math.max(state.minTime, parseLocalDate("2026-10-01"));
+      state.viewEnd = endMs;
     } else {
       state.viewStart = state.minTime;
-      state.viewEnd = state.maxTime;
+      state.viewEnd = endMs;
     }
     if (shouldRender) renderChartAndMinimap();
   }
@@ -363,11 +364,13 @@
     const todayEnd = todayStart + DAY_MS;
     const stormStart = parseLocalDate("2026-12-28");
     const decStart = parseLocalDate("2026-12-01");
+    const wyStart = parseLocalDate("2026-10-01");
 
     const kToday = computePeriodTotals(todayStart, todayEnd);
     const kStorm = computePeriodTotals(stormStart, todayEnd);
     const kDec = computePeriodTotals(decStart, todayEnd);
-    const kSeason = computePeriodTotals(state.minTime, state.maxTime);
+    const kWy = computePeriodTotals(wyStart, todayEnd);
+    const kYear = computePeriodTotals(state.minTime, state.maxTime);
 
     const activeCount = getContributingStations().length;
     const modeTag = state.biasCorrection ? "Bias-corrected IDW" : "Raw IDW";
@@ -380,11 +383,11 @@
     el.kpiStorm.textContent = fmtIn(kStorm.houseCorr);
     el.kpiStormSub.textContent = `Raw IDW: ${fmtIn(kStorm.houseRaw)} · Peak ${kStorm.peakLabel}`;
 
-    el.kpiDec.textContent = fmtIn(kDec.houseCorr);
-    el.kpiDecSub.textContent = `Raw IDW: ${fmtIn(kDec.houseRaw)}`;
+    el.kpiDec.textContent = fmtIn(kWy.houseCorr);
+    el.kpiDecSub.textContent = `Dec: ${fmtIn(kDec.houseCorr)} · Raw WY: ${fmtIn(kWy.houseRaw)}`;
 
-    el.kpiSeason.textContent = fmtIn(kSeason.houseCorr);
-    el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kSeason.houseRaw)} · Oct 1–Dec 31`;
+    el.kpiSeason.textContent = fmtIn(kYear.houseCorr);
+    el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kYear.houseRaw)} · Jan 1–Dec 31`;
   }
 
   // --- Render Station Toggle Cards (WU + NOAA Reference Benchmarks) ---
@@ -527,19 +530,16 @@
       const runSt = new Map(state.data.stations.map((s) => [s.id, 0]));
       const hwy = state.data.historical_wy;
       const avgCumArr = hwy && hwy.daily_avg_cum ? hwy.daily_avg_cum : null;
-      const wyStartMs = hwy ? parseLocalDate(`${hwy.current_wy - 1}-10-01`) : 0;
 
-      // Baseline historical cumulative at start of visible window so curve starts at 0.00"
-      const histCumAt = (ms) => {
+      // Compute daily historical normal increment for any calendar date using Water Year day index (Oct 1 = 0)
+      const histDailyAvgForMs = (ms) => {
         if (!avgCumArr || !avgCumArr.length) return null;
-        const dayFloat = (ms - wyStartMs) / DAY_MS;
-        if (dayFloat < 0) return 0;
-        const idx = Math.min(avgCumArr.length - 1, Math.floor(dayFloat));
-        const frac = Math.max(0, Math.min(1, dayFloat - idx));
-        const prev = idx > 0 ? avgCumArr[idx - 1] : 0;
-        return prev + (avgCumArr[idx] - prev) * frac;
+        const d = new Date(ms);
+        const wyStart = new Date(d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1, 9, 1);
+        const idx = Math.min(avgCumArr.length - 1, Math.max(0, Math.round((d - wyStart) / DAY_MS)));
+        return avgCumArr[idx] - (idx > 0 ? avgCumArr[idx - 1] : 0);
       };
-      const baseHist = points.length > 0 ? (histCumAt(points[0].startMs) ?? 0) : 0;
+      let runHist = 0;
 
       return {
         res,
@@ -557,12 +557,16 @@
               cumVals[st.id] = null;
             }
           }
-          const hVal = histCumAt(p.endMs);
+          const hDay = histDailyAvgForMs(p.startMs);
+          if (hDay !== null) {
+            const fracOfDay = Math.min(1, (p.endMs - p.startMs) / DAY_MS);
+            runHist += hDay * fracOfDay;
+          }
           return {
             ...p,
             plotHouseCorr: runCorr,
             plotHouseRaw: runRaw,
-            plotHistAvg: hVal !== null ? Math.max(0, hVal - baseHist) : null,
+            plotHistAvg: hDay !== null ? runHist : null,
             plotValues: cumVals,
           };
         }),
@@ -686,42 +690,60 @@
 
     // 2. X-axis vertical gridlines & smart date/hour labels
     const spanMs = state.viewEnd - state.viewStart;
-    const targetTicks = Math.max(4, Math.min(10, Math.floor(plotW / 95)));
-    let stepMs;
-    if (spanMs <= 18 * HOUR_MS) stepMs = 2 * HOUR_MS;
-    else if (spanMs <= 36 * HOUR_MS) stepMs = 4 * HOUR_MS;
-    else if (spanMs <= 4 * DAY_MS) stepMs = 12 * HOUR_MS;
-    else if (spanMs <= 12 * DAY_MS) stepMs = DAY_MS;
-    else if (spanMs <= 35 * DAY_MS) stepMs = 3 * DAY_MS;
-    else stepMs = 7 * DAY_MS;
-
-    // Align first tick to local midnight or hour step
-    const startDt = new Date(state.viewStart);
-    startDt.setMinutes(0, 0, 0);
-    if (stepMs >= DAY_MS) startDt.setHours(0);
-    else startDt.setHours(Math.floor(startDt.getHours() / (stepMs / HOUR_MS)) * (stepMs / HOUR_MS));
-
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    for (let t = startDt.getTime(); t <= state.viewEnd; t += stepMs) {
-      if (t < state.viewStart) continue;
-      const x = timeToX(t, plotW);
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, PAD.top);
-      ctx.lineTo(x, PAD.top + plotH);
-      ctx.stroke();
-
-      const d = new Date(t);
-      let label;
-      if (stepMs < DAY_MS) {
-        label = d.getHours() === 0 ? fmtMonthDay.format(d) : fmtHourShort.format(d);
-      } else {
-        label = fmtMonthDay.format(d);
+    if (spanMs > 100 * DAY_MS) {
+      // Monthly ticks for full-year view so labels stay crisp and never collide
+      const sDt = new Date(state.viewStart);
+      let y = sDt.getFullYear(), m = sDt.getMonth();
+      while (true) {
+        const t = new Date(y, m, 1).getTime();
+        if (t > state.viewEnd) break;
+        if (t >= state.viewStart) {
+          const x = timeToX(t, plotW);
+          ctx.strokeStyle = gridColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, PAD.top);
+          ctx.lineTo(x, PAD.top + plotH);
+          ctx.stroke();
+          ctx.fillStyle = axisColor;
+          ctx.fillText(new Date(t).toLocaleString("en-US", { month: "short" }), x, PAD.top + plotH + 10);
+        }
+        m++;
+        if (m > 11) { m = 0; y++; }
       }
-      ctx.fillStyle = axisColor;
-      ctx.fillText(label, x, PAD.top + plotH + 10);
+    } else {
+      let stepMs;
+      if (spanMs <= 18 * HOUR_MS) stepMs = 2 * HOUR_MS;
+      else if (spanMs <= 36 * HOUR_MS) stepMs = 4 * HOUR_MS;
+      else if (spanMs <= 4 * DAY_MS) stepMs = 12 * HOUR_MS;
+      else if (spanMs <= 12 * DAY_MS) stepMs = DAY_MS;
+      else if (spanMs <= 35 * DAY_MS) stepMs = 3 * DAY_MS;
+      else stepMs = 7 * DAY_MS;
+
+      const startDt = new Date(state.viewStart);
+      startDt.setMinutes(0, 0, 0);
+      if (stepMs >= DAY_MS) startDt.setHours(0);
+      else startDt.setHours(Math.floor(startDt.getHours() / (stepMs / HOUR_MS)) * (stepMs / HOUR_MS));
+
+      for (let t = startDt.getTime(); t <= state.viewEnd; t += stepMs) {
+        if (t < state.viewStart) continue;
+        const x = timeToX(t, plotW);
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, PAD.top);
+        ctx.lineTo(x, PAD.top + plotH);
+        ctx.stroke();
+
+        const d = new Date(t);
+        const label = stepMs < DAY_MS
+          ? (d.getHours() === 0 ? fmtMonthDay.format(d) : fmtHourShort.format(d))
+          : fmtMonthDay.format(d);
+        ctx.fillStyle = axisColor;
+        ctx.fillText(label, x, PAD.top + plotH + 10);
+      }
     }
 
     // 3. Clip to plot area for data series
@@ -954,18 +976,23 @@
     ctx.lineWidth = 2;
     ctx.strokeRect(vx1, 1, Math.max(8, vx2 - vx1), h - 2);
 
-    // Month labels on minimap
+    // Month labels across full timeline on minimap
     ctx.fillStyle = getCSSVar("--chart-axis");
     ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "bottom";
-    ["2026-10-01", "2026-11-01", "2026-12-01"].forEach((ds) => {
-      const t = parseLocalDate(ds);
-      if (t >= state.minTime && t <= state.maxTime) {
+    const sMin = new Date(state.minTime);
+    let my = sMin.getFullYear(), mm = sMin.getMonth();
+    while (true) {
+      const t = new Date(my, mm, 1).getTime();
+      if (t > state.maxTime) break;
+      if (t >= state.minTime) {
         const label = new Date(t).toLocaleString("en-US", { month: "short" });
         ctx.fillText(label, mx(t) + 3, h - 2);
       }
-    });
+      mm++;
+      if (mm > 11) { mm = 0; my++; }
+    }
   }
 
   function renderChartAndMinimap() {
@@ -2144,7 +2171,7 @@
     document.getElementById("btn-zoom-out").addEventListener("click", () => {
       zoomAround(1.65, (state.viewStart + state.viewEnd) / 2);
     });
-    document.getElementById("btn-zoom-reset").addEventListener("click", () => applyRangePreset("season"));
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => applyRangePreset("year"));
 
     // Selection actions
     document.getElementById("btn-sel-zoom").addEventListener("click", () => {
