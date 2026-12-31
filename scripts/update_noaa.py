@@ -223,6 +223,113 @@ def expand_dates(start_str: str, end_str: str) -> list[str]:
     return out
 
 
+HIST_STATION = {
+    "id": "US1CAOR0070",
+    "short_id": "NOAA-SJC",
+    "name": "NOAA San Juan Capistrano 0.9 W",
+    "distance_mi": 3.49,
+    "start_wy": 2019,  # Water Year 2018-19 (starts 2018-10-01)
+}
+
+
+def wy_day_index(d: dt.date) -> int:
+    """Return 0-based Water Year day index (Oct 1 = 0, Dec 31 = 91, Sep 30 = 364/365)."""
+    wy_start = dt.date(d.year if d.month >= 10 else d.year - 1, 10, 1)
+    idx = (d - wy_start).days
+    # Fold leap day (Feb 29, idx 151) cleanly onto 365-day calendar [0..364]
+    if idx >= 365:
+        idx = 364
+    return idx
+
+
+def fetch_historical_water_years(current_live_days: dict[str, float]) -> dict[str, Any]:
+    """
+    Pull full daily precipitation totals for US1CAOR0070 from 2018-10-01 through today
+    (9 Water Years: 2018-19 through 2026-27) from NOAA NCEI, merged with today's live
+    CoCoRaHS reports for the active Water Year.
+    """
+    today = dt.date.today()
+    cur_wy = today.year + 1 if today.month >= 10 else today.year
+    start_str = f"{HIST_STATION['start_wy'] - 1}-10-01"
+    end_str = today.isoformat()
+
+    print(f"Fetching multi-year daily history ({start_str} -> {end_str}) for {HIST_STATION['id']}...")
+    ncei = fetch_ncei_daily([HIST_STATION["id"]], start_str, end_str).get(HIST_STATION["id"], {})
+
+    # Merge live CoCoRaHS days for current WY
+    merged = dict(ncei)
+    for d_str, val in current_live_days.items():
+        merged[d_str] = val
+
+    # Bucket into Water Years with sparse daily rain arrays: {wy_day_idx: inches}
+    years_map: dict[int, dict[str, Any]] = {}
+    for d_str, val in sorted(merged.items()):
+        d = dt.date.fromisoformat(d_str)
+        wy = d.year + 1 if d.month >= 10 else d.year
+        if wy < HIST_STATION["start_wy"]:
+            continue
+        rec = years_map.setdefault(wy, {
+            "wy": wy,
+            "label": f"{wy - 1}–{str(wy)[2:]}",
+            "is_current": wy == cur_wy,
+            "obs_days": 0,
+            "daily_rain": {},
+            "max_day_idx": 0,
+        })
+        idx = wy_day_index(d)
+        rec["obs_days"] += 1
+        if idx > rec["max_day_idx"]:
+            rec["max_day_idx"] = idx
+        if val > 0:
+            rec["daily_rain"][str(idx)] = round(val, 3)
+
+    # Compute full-year totals and season-to-date (thru current WY day index) totals
+    cur_day_idx = wy_day_index(today)
+    years_list = []
+    for wy in sorted(years_map.keys()):
+        rec = years_map[wy]
+        full_tot = round(sum(rec["daily_rain"].values()), 2)
+        ytd_tot = round(sum(v for k, v in rec["daily_rain"].items() if int(k) <= cur_day_idx), 2)
+        rec["full_total"] = full_tot
+        rec["ytd_total"] = ytd_tot
+        years_list.append(rec)
+
+    # Compute daily cumulative average, min, max across completed historical Water Years
+    hist_years = [y for y in years_list if not y["is_current"] and y["obs_days"] >= 250]
+    avg_cum = []
+    min_cum = []
+    max_cum = []
+    if hist_years:
+        # Build 365-day cumulative curve for each historical year
+        curves = []
+        for y in hist_years:
+            run = 0.0
+            curve = []
+            for idx in range(365):
+                run += y["daily_rain"].get(str(idx), 0.0)
+                curve.append(round(run, 3))
+            curves.append(curve)
+        for idx in range(365):
+            vals = [c[idx] for c in curves]
+            avg_cum.append(round(sum(vals) / len(vals), 3))
+            min_cum.append(round(min(vals), 3))
+            max_cum.append(round(max(vals), 3))
+
+    return {
+        "station": HIST_STATION,
+        "current_wy": cur_wy,
+        "current_day_idx": cur_day_idx,
+        "current_date": end_str,
+        "historical_year_count": len(hist_years),
+        "avg_ytd": round(avg_cum[cur_day_idx], 2) if avg_cum else 0.0,
+        "avg_full": round(avg_cum[-1], 2) if avg_cum else 0.0,
+        "years": years_list,
+        "daily_avg_cum": avg_cum,
+        "daily_min_cum": min_cum,
+        "daily_max_cum": max_cum,
+    }
+
+
 def update_noaa() -> dict[str, Any]:
     raw = json.loads(RAW_PATH.read_text(encoding="utf-8"))
     start_str = raw["date_range"]["start"]
@@ -299,6 +406,19 @@ def update_noaa() -> dict[str, Any]:
     raw["noaa_stations"] = out_noaa
     raw["date_range"]["end"] = end_str
     raw["noaa_updated_at"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+    # Fetch 9-year daily Water Year history for historical pace comparison
+    sjc_live = next((s["rain_days"] for s in out_noaa if s["id"] == HIST_STATION["id"]), {})
+    try:
+        raw["historical_wy"] = fetch_historical_water_years(sjc_live)
+        hwy = raw["historical_wy"]
+        print(
+            f"  [Historical WY] {len(hwy['years'])} Water Years loaded | "
+            f"YTD avg={hwy['avg_ytd']:.2f} in | Full-yr avg={hwy['avg_full']:.2f} in"
+        )
+    except Exception as exc:
+        print(f"  [Historical WY] Warning: {exc}", file=sys.stderr)
+
     RAW_PATH.write_text(json.dumps(raw, indent=2), encoding="utf-8")
 
     out = calibrate.compute_dataset(raw)
