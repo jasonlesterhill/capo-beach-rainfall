@@ -75,7 +75,21 @@ def push_data() -> int:
             text=True,
             capture_output=True,
         )
-        print(f"Triggered GitHub Pages rebuild for https://jasonlesterhill.github.io/capo-beach-rainfall/")
+        print("Triggered GitHub Pages rebuild for https://jasonlesterhill.github.io/capo-beach-rainfall/")
+        # Wait briefly and sync Cloudflare D1 (rainfall.jlhlabs.com) from GitHub Pages
+        import time, urllib.request
+        time.sleep(25)
+        try:
+            req = urllib.request.Request(
+                "https://rainfall.jlhlabs.com/api/refresh",
+                data=b'{"mode":"sync"}',
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                print("Synced Cloudflare D1 (rainfall.jlhlabs.com):", resp.read().decode("utf-8")[:180])
+        except Exception as exc:
+            print(f"Cloudflare D1 sync note: {exc}", file=sys.stderr)
     return 0
 
 
