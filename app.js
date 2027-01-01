@@ -1,10 +1,11 @@
 (() => {
   "use strict";
 
+  const MIN15_MS = 15 * 60 * 1000;
   const HOUR_MS = 3600 * 1000;
   const DAY_MS = 24 * HOUR_MS;
 
-  // Parse local YYYY-MM-DD or YYYY-MM-DDTHH:00:00 cleanly without timezone drift
+  // Parse local YYYY-MM-DD or YYYY-MM-DDTHH:MM:00 cleanly without timezone drift
   function parseLocalDate(dateStr) {
     const [y, m, d] = dateStr.split("-").map(Number);
     return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
@@ -13,14 +14,15 @@
   function parseLocalHour(tsStr) {
     const [datePart, timePart] = tsStr.split("T");
     const [y, m, d] = datePart.split("-").map(Number);
-    const [h] = timePart.split(":").map(Number);
-    return new Date(y, m - 1, d, h, 0, 0, 0).getTime();
+    const [h, min] = timePart.split(":").map(Number);
+    return new Date(y, m - 1, d, h, min || 0, 0, 0).getTime();
   }
 
   const fmtMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
   const fmtDateFull = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" });
   const fmtDateYear = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
   const fmtHourShort = new Intl.DateTimeFormat("en-US", { hour: "numeric" });
+  const fmtTimeMin = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
   const fmtDateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   function fmtIn(val, digits = 2) {
@@ -58,6 +60,9 @@
     // Internal pre-indexed arrays
     dailyBuckets: [],
     hourlyBuckets: [],
+    subhourlyBuckets: [],
+    subhourlyIntervalMin: 15,
+    subhourlyDateSet: new Set(),
     hourlyDateSet: new Set(),
     stationById: new Map(),
     // Water Year comparison panel state
@@ -257,11 +262,66 @@
     }
     state.hourlyBuckets = hybrid;
 
+    // Build sub-hourly timeline (15-min native WU cadence for data < 5 days old; hourly/daily fallback earlier)
+    state.subhourlyIntervalMin = dataset.subhourly_interval_min || 15;
+    const subStepMs = state.subhourlyIntervalMin * 60 * 1000;
+    state.subhourlyDateSet = new Set(dataset.subhourly_dates || []);
+    const subByDate = new Map();
+    for (const srow of dataset.subhourly || []) {
+      if (!subByDate.has(srow.date)) subByDate.set(srow.date, []);
+      subByDate.get(srow.date).push(srow);
+    }
+    const subHybrid = [];
+    for (const dRow of state.dailyBuckets) {
+      const subs = subByDate.get(dRow.date);
+      if (subs && subs.length > 0) {
+        for (const sr of subs) {
+          const sMs = parseLocalHour(sr.ts);
+          subHybrid.push({
+            kind: "subhourly",
+            key: sr.ts,
+            date: sr.date,
+            startMs: sMs,
+            endMs: sMs + subStepMs,
+            values: sr.values,
+          });
+        }
+      } else {
+        const hrs = hourlyByDate.get(dRow.date);
+        if (hrs && hrs.length > 0) {
+          for (const hr of hrs) {
+            const sMs = parseLocalHour(hr.ts);
+            subHybrid.push({
+              kind: "hourly",
+              key: hr.ts,
+              date: hr.date,
+              hour: hr.hour,
+              startMs: sMs,
+              endMs: sMs + HOUR_MS,
+              values: hr.values,
+            });
+          }
+        } else {
+          subHybrid.push({
+            kind: "daily-fallback",
+            key: dRow.date,
+            date: dRow.date,
+            startMs: dRow.startMs,
+            endMs: dRow.endMs,
+            values: dRow.values,
+          });
+        }
+      }
+    }
+    state.subhourlyBuckets = subHybrid;
+
     state.minTime = state.dailyBuckets[0].startMs;
     const lastHourly = hybrid[hybrid.length - 1];
+    const lastSub = subHybrid[subHybrid.length - 1];
     state.maxTime = Math.max(
       state.dailyBuckets[state.dailyBuckets.length - 1].endMs,
-      lastHourly ? lastHourly.endMs : 0
+      lastHourly ? lastHourly.endMs : 0,
+      lastSub ? lastSub.endMs : 0
     );
 
     // Header metadata
@@ -283,8 +343,15 @@
   function getActiveResolution() {
     if (state.resolutionMode === "daily") return "daily";
     if (state.resolutionMode === "hourly") return "hourly";
-    // Auto: use hourly when viewing <= 8 days AND at least one hourly date falls in view
-    const spanDays = (state.viewEnd - state.viewStart) / DAY_MS;
+    if (state.resolutionMode === "subhourly") return "subhourly";
+    const spanHours = (state.viewEnd - state.viewStart) / HOUR_MS;
+    if (spanHours <= 36.5) {
+      const hasSubInView = state.subhourlyBuckets.some(
+        (b) => b.kind === "subhourly" && b.endMs > state.viewStart && b.startMs < state.viewEnd
+      );
+      if (hasSubInView) return "subhourly";
+    }
+    const spanDays = spanHours / 24;
     if (spanDays <= 8.5) {
       const hasHourlyInView = state.hourlyBuckets.some(
         (b) => b.kind === "hourly" && b.endMs > state.viewStart && b.startMs < state.viewEnd
@@ -300,14 +367,19 @@
     });
 
     const endMs = state.maxTime;
+    const lastHourly = [...state.hourlyBuckets].reverse().find((b) => b.kind === "hourly");
+    const lastSub = [...state.subhourlyBuckets].reverse().find((b) => b.kind === "subhourly");
+    const hourlyEndMs = lastHourly ? lastHourly.endMs : endMs;
+    const subEndMs = lastSub ? lastSub.endMs : hourlyEndMs;
     if (preset === "30d") {
       state.viewStart = Math.max(state.minTime, endMs - 30 * DAY_MS);
       state.viewEnd = endMs;
+    } else if (preset === "last-24h") {
+      state.viewStart = Math.max(state.minTime, subEndMs - 24 * HOUR_MS);
+      state.viewEnd = subEndMs;
     } else if (preset === "storm-current") {
-      // Latest 4 days ending at the latest WU observation day
-      const s = Math.max(state.minTime, endMs - 4 * DAY_MS);
-      state.viewStart = s;
-      state.viewEnd = endMs;
+      state.viewStart = Math.max(state.minTime, hourlyEndMs - 4 * DAY_MS);
+      state.viewEnd = hourlyEndMs;
     } else if (preset === "water-year") {
       const endDate = new Date(endMs - 1000);
       const wyYear = endDate.getMonth() >= 9 ? endDate.getFullYear() : endDate.getFullYear() - 1;
@@ -320,15 +392,19 @@
     if (shouldRender) renderChartAndMinimap();
   }
 
-  // --- Period Total Aggregation (Exact Hour or Day Precision) ---
+  // --- Period Total Aggregation (Exact 15-Min, Hour, or Day Precision) ---
   function computePeriodTotals(startMs, endMs) {
-    // Use hybrid hourly buckets so any date with hourly data sums exact hours,
-    // while daily-only dates sum whole days overlapping [startMs, endMs]
-    const buckets = state.hourlyBuckets.filter((b) => b.endMs > startMs && b.startMs < endMs);
+    const activeRes = getActiveResolution();
+    const useSub = activeRes === "subhourly" && state.subhourlyBuckets.some(
+      (b) => b.kind === "subhourly" && b.endMs > startMs && b.startMs < endMs
+    );
+    const source = useSub ? state.subhourlyBuckets : state.hourlyBuckets;
+    const buckets = source.filter((b) => b.endMs > startMs && b.startMs < endMs);
     let houseCorr = 0;
     let houseRaw = 0;
     let peakVal = 0;
     let peakLabel = "—";
+    let subhourlyCount = 0;
     let hourlyCount = 0;
     let dailyFallbackCount = 0;
 
@@ -336,16 +412,25 @@
     const perStationObs = new Map(state.data.stations.map((s) => [s.id, 0]));
 
     for (const b of buckets) {
-      if (b.kind === "hourly") hourlyCount++;
+      if (b.kind === "subhourly") subhourlyCount++;
+      else if (b.kind === "hourly") hourlyCount++;
       else dailyFallbackCount++;
 
       const w = computeWeightedBucket(b.values);
       if (w.corrected !== null) {
         houseCorr += w.corrected;
-        const unit = b.kind === "hourly" ? "in/hr" : "in/day";
-        if (w.corrected > peakVal) {
-          peakVal = w.corrected;
-          peakLabel = `${w.corrected.toFixed(2)} ${unit}`;
+        if (b.kind === "subhourly") {
+          const rateHr = w.corrected * (60 / state.subhourlyIntervalMin);
+          if (rateHr > peakVal) {
+            peakVal = rateHr;
+            peakLabel = `${w.corrected.toFixed(2)}"/15m (${rateHr.toFixed(2)} in/hr)`;
+          }
+        } else {
+          const unit = b.kind === "hourly" ? "in/hr" : "in/day";
+          if (w.corrected > peakVal) {
+            peakVal = w.corrected;
+            peakLabel = `${w.corrected.toFixed(2)} ${unit}`;
+          }
         }
       }
       if (w.raw !== null) houseRaw += w.raw;
@@ -364,6 +449,7 @@
       houseRaw,
       peakVal,
       peakLabel,
+      subhourlyCount,
       hourlyCount,
       dailyFallbackCount,
       perStationRaw,
@@ -555,7 +641,9 @@
 
   function getVisibleSeries() {
     const res = getActiveResolution();
-    const source = res === "hourly" ? state.hourlyBuckets : state.dailyBuckets;
+    const source = res === "subhourly"
+      ? state.subhourlyBuckets
+      : (res === "hourly" ? state.hourlyBuckets : state.dailyBuckets);
     const visible = source.filter((b) => b.endMs > state.viewStart && b.startMs < state.viewEnd);
 
     // Compute house weighted values per bucket
@@ -668,11 +756,14 @@
     ctx.clearRect(0, 0, w, h);
 
     const { res, points } = getVisibleSeries();
+    const hasSubPts = points.some((p) => p.kind === "subhourly");
     const hasHourlyPts = points.some((p) => p.kind === "hourly");
     const hasFallbackPts = points.some((p) => p.kind === "daily-fallback");
 
     // Update resolution badge
-    if (res === "hourly" && hasHourlyPts && !hasFallbackPts) {
+    if (res === "subhourly" && hasSubPts) {
+      el.legendResBadge.innerHTML = `<span class="badge badge-blue">15-Min Resolution (&lt; 5d)</span>`;
+    } else if (res === "hourly" && hasHourlyPts && !hasFallbackPts) {
       el.legendResBadge.innerHTML = `<span class="badge badge-blue">1-Hour Resolution</span>`;
     } else if (res === "hourly" && hasHourlyPts && hasFallbackPts) {
       el.legendResBadge.innerHTML = `<span class="badge badge-blue">1-Hour Rain Resolution (${state.hourlyDateSet.size} storm days)</span>`;
@@ -754,7 +845,9 @@
       }
     } else {
       let stepMs;
-      if (spanMs <= 18 * HOUR_MS) stepMs = 2 * HOUR_MS;
+      if (spanMs <= 6 * HOUR_MS) stepMs = 30 * 60 * 1000;
+      else if (spanMs <= 12 * HOUR_MS) stepMs = HOUR_MS;
+      else if (spanMs <= 18 * HOUR_MS) stepMs = 2 * HOUR_MS;
       else if (spanMs <= 36 * HOUR_MS) stepMs = 4 * HOUR_MS;
       else if (spanMs <= 4 * DAY_MS) stepMs = 12 * HOUR_MS;
       else if (spanMs <= 12 * DAY_MS) stepMs = DAY_MS;
@@ -762,9 +855,13 @@
       else stepMs = 7 * DAY_MS;
 
       const startDt = new Date(state.viewStart);
-      startDt.setMinutes(0, 0, 0);
-      if (stepMs >= DAY_MS) startDt.setHours(0);
-      else startDt.setHours(Math.floor(startDt.getHours() / (stepMs / HOUR_MS)) * (stepMs / HOUR_MS));
+      if (stepMs < HOUR_MS) {
+        startDt.setMinutes(Math.floor(startDt.getMinutes() / 30) * 30, 0, 0);
+      } else {
+        startDt.setMinutes(0, 0, 0);
+        if (stepMs >= DAY_MS) startDt.setHours(0);
+        else startDt.setHours(Math.floor(startDt.getHours() / (stepMs / HOUR_MS)) * (stepMs / HOUR_MS));
+      }
 
       for (let t = startDt.getTime(); t <= state.viewEnd; t += stepMs) {
         if (t < state.viewStart) continue;
@@ -777,9 +874,11 @@
         ctx.stroke();
 
         const d = new Date(t);
-        const label = stepMs < DAY_MS
-          ? (d.getHours() === 0 ? fmtMonthDay.format(d) : fmtHourShort.format(d))
-          : fmtMonthDay.format(d);
+        const label = stepMs < HOUR_MS
+          ? fmtTimeMin.format(d)
+          : (stepMs < DAY_MS
+            ? (d.getHours() === 0 ? fmtMonthDay.format(d) : fmtHourShort.format(d))
+            : fmtMonthDay.format(d));
         ctx.fillStyle = axisColor;
         ctx.fillText(label, x, PAD.top + plotH + 10);
       }
@@ -1078,8 +1177,16 @@
     renderMainChart();
 
     const startDt = new Date(hit.startMs);
-    let titleStr, unitStr;
-    if (hit.kind === "hourly") {
+    let titleStr, unitStr, rateStr = "";
+    if (hit.kind === "subhourly") {
+      const endDt = new Date(hit.endMs);
+      titleStr = `${fmtMonthDay.format(startDt)} · ${fmtTimeMin.format(startDt)}–${fmtTimeMin.format(endDt)}`;
+      unitStr = state.displayMode === "cumulative" ? "cumul." : `${state.subhourlyIntervalMin}-min`;
+      if (state.displayMode !== "cumulative" && hit.plotHouseCorr > 0) {
+        const rateHr = hit.plotHouseCorr * (60 / state.subhourlyIntervalMin);
+        rateStr = ` <span style="opacity:0.75">(${rateHr.toFixed(2)} in/hr)</span>`;
+      }
+    } else if (hit.kind === "hourly") {
       const endDt = new Date(hit.endMs);
       titleStr = `${fmtMonthDay.format(startDt)} · ${fmtHourShort.format(startDt)}–${fmtHourShort.format(endDt)}`;
       unitStr = state.displayMode === "cumulative" ? "cumul." : "hourly";
@@ -1117,7 +1224,7 @@
 
     el.tooltip.innerHTML = `
       <div class="tt-title"><span>${titleStr}</span><span style="opacity:0.7">${unitStr}</span></div>
-      <div class="tt-row tt-hero"><span>House Est. (${state.biasCorrection ? "Corrected" : "Raw"})</span><span>${hit.plotHouseCorr.toFixed(2)}"</span></div>
+      <div class="tt-row tt-hero"><span>House Est. (${state.biasCorrection ? "Corrected" : "Raw"})</span><span>${hit.plotHouseCorr.toFixed(2)}"${rateStr}</span></div>
       ${state.biasCorrection ? `<div class="tt-row"><span>Raw Weighted Avg</span><span>${hit.plotHouseRaw.toFixed(2)}"</span></div>` : ""}
       ${state.displayMode === "cumulative" && state.showHistAvgInCum && hit.plotHistAvg !== null && hit.plotHistAvg !== undefined ? `<div class="tt-row" style="color:#fbbf24;font-weight:700"><span>8-Yr Hist. Avg (NOAA)</span><span>${hit.plotHistAvg.toFixed(2)}"</span></div>` : ""}
       ${rows ? `<div class="tt-divider"></div>${rows}` : ""}
@@ -1157,21 +1264,32 @@
 
     const [sMs, eMs] = state.selection;
     const totals = computePeriodTotals(sMs, eMs);
+    const mins = Math.max(15, Math.round((eMs - sMs) / (60 * 1000)));
     const hours = Math.max(1, Math.round((eMs - sMs) / HOUR_MS));
     const days = (eMs - sMs) / DAY_MS;
 
-    const isSubDaily = hours <= 96 && totals.hourlyCount > 0;
+    const isSubDaily = hours <= 96 && (totals.subhourlyCount > 0 || totals.hourlyCount > 0);
     el.selRangeLabel.textContent = isSubDaily
       ? `${fmtDateTime.format(new Date(sMs))} → ${fmtDateTime.format(new Date(eMs))}`
       : `${fmtDateYear.format(new Date(sMs))} → ${fmtDateYear.format(new Date(eMs - 1000))}`;
 
-    el.selDurationLabel.textContent = isSubDaily
-      ? `(${hours} hr${hours === 1 ? "" : "s"})`
-      : `(${Math.max(1, Math.round(days))} day${Math.round(days) === 1 ? "" : "s"})`;
+    if (totals.subhourlyCount > 0 && mins < 48 * 60) {
+      const hPart = Math.floor(mins / 60);
+      const mPart = mins % 60;
+      el.selDurationLabel.textContent = hPart > 0
+        ? `(${hPart}h${mPart > 0 ? ` ${mPart}m` : ""})`
+        : `(${mPart}m)`;
+    } else {
+      el.selDurationLabel.textContent = isSubDaily
+        ? `(${hours} hr${hours === 1 ? "" : "s"})`
+        : `(${Math.max(1, Math.round(days))} day${Math.round(days) === 1 ? "" : "s"})`;
+    }
 
-    el.selResNote.textContent = totals.hourlyCount > 0 && totals.dailyFallbackCount > 0
-      ? "· mixed hourly + daily"
-      : totals.hourlyCount > 0 ? "· hourly precision" : "· daily precision";
+    el.selResNote.textContent = totals.subhourlyCount > 0
+      ? "· 15-min precision"
+      : (totals.hourlyCount > 0 && totals.dailyFallbackCount > 0
+        ? "· mixed hourly + daily"
+        : totals.hourlyCount > 0 ? "· hourly precision" : "· daily precision");
 
     el.selHouseCorr.textContent = fmtIn(totals.houseCorr);
     el.selHouseRaw.textContent = fmtIn(totals.houseRaw);
@@ -1900,7 +2018,7 @@
 
   // --- Zoom & Pan & Drag-Selection Interactions ---
   function clampViewport(s, e) {
-    const minSpan = 6 * HOUR_MS;
+    const minSpan = 2 * HOUR_MS;
     const totalSpan = state.maxTime - state.minTime;
     let span = Math.max(minSpan, Math.min(totalSpan, e - s));
     let ns = s;
@@ -1927,6 +2045,11 @@
 
   function snapSelectionTime(ms, isEnd) {
     const res = getActiveResolution();
+    if (res === "subhourly") {
+      const step = state.subhourlyIntervalMin * 60 * 1000;
+      const floored = Math.floor(ms / step) * step;
+      return isEnd ? floored + step : floored;
+    }
     if (res === "hourly") {
       const d = new Date(ms);
       d.setMinutes(0, 0, 0);
@@ -2184,6 +2307,14 @@
       btn.addEventListener("click", () => {
         state.resolutionMode = btn.dataset.res;
         document.querySelectorAll("[data-res]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (state.resolutionMode === "subhourly") {
+          const hasSubInView = state.subhourlyBuckets.some(
+            (b) => b.kind === "subhourly" && b.endMs > state.viewStart && b.startMs < state.viewEnd
+          );
+          if (!hasSubInView || (state.viewEnd - state.viewStart) > 48 * HOUR_MS) {
+            applyRangePreset("last-24h", false);
+          }
+        }
         renderChartAndMinimap();
       });
     });
