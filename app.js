@@ -291,13 +291,14 @@
       state.viewStart = Math.max(state.minTime, endMs - 30 * DAY_MS);
       state.viewEnd = endMs;
     } else if (preset === "storm-current") {
-      const s = parseLocalDate("2026-12-29");
-      const lastDay = state.dailyBuckets[state.dailyBuckets.length - 1];
-      const e = lastDay ? lastDay.startMs + 14 * HOUR_MS : endMs;
-      state.viewStart = Math.max(state.minTime, s);
-      state.viewEnd = Math.min(state.maxTime, e);
+      // Latest 4 days ending at the latest WU observation day
+      const s = Math.max(state.minTime, endMs - 4 * DAY_MS);
+      state.viewStart = s;
+      state.viewEnd = endMs;
     } else if (preset === "water-year") {
-      state.viewStart = Math.max(state.minTime, parseLocalDate("2026-10-01"));
+      const endDate = new Date(endMs - 1000);
+      const wyYear = endDate.getMonth() >= 9 ? endDate.getFullYear() : endDate.getFullYear() - 1;
+      state.viewStart = Math.max(state.minTime, parseLocalDate(`${wyYear}-10-01`));
       state.viewEnd = endMs;
     } else {
       state.viewStart = state.minTime;
@@ -358,22 +359,47 @@
     };
   }
 
-  // --- Render KPI Strip ---
+  // --- Render KPI Strip (100% dynamic based on latest date in dataset) ---
   function renderKPIs() {
-    const todayStart = parseLocalDate("2026-12-31");
-    const todayEnd = todayStart + DAY_MS;
-    const stormStart = parseLocalDate("2026-12-28");
-    const decStart = parseLocalDate("2026-12-01");
-    const wyStart = parseLocalDate("2026-10-01");
+    // Find latest date that has WU observations (in case NOAA extended 1 day ahead of WU)
+    const activeWu = getContributingStations();
+    let latestWuBucket = state.dailyBuckets[state.dailyBuckets.length - 1];
+    for (let i = state.dailyBuckets.length - 1; i >= 0; i--) {
+      const b = state.dailyBuckets[i];
+      if (activeWu.some((s) => b.values[s.id] !== null && b.values[s.id] !== undefined)) {
+        latestWuBucket = b;
+        break;
+      }
+    }
+    const todayStart = latestWuBucket.startMs;
+    const todayEnd = latestWuBucket.endMs;
+    const todayLbl = fmtMonthDay.format(new Date(todayStart));
+
+    const stormStart = Math.max(state.minTime, todayStart - 6 * DAY_MS);
+    const stormLbl = `${fmtMonthDay.format(new Date(stormStart))}–${todayLbl}`;
+
+    const tDate = new Date(todayStart);
+    const wyStartYear = tDate.getMonth() >= 9 ? tDate.getFullYear() : tDate.getFullYear() - 1;
+    const wyStart = parseLocalDate(`${wyStartYear}-10-01`);
+    const wyLabel = `${wyStartYear}–${String(wyStartYear + 1).slice(2)}`;
+    const yearStart = Math.max(state.minTime, todayEnd - 365 * DAY_MS);
 
     const kToday = computePeriodTotals(todayStart, todayEnd);
     const kStorm = computePeriodTotals(stormStart, todayEnd);
-    const kDec = computePeriodTotals(decStart, todayEnd);
     const kWy = computePeriodTotals(wyStart, todayEnd);
-    const kYear = computePeriodTotals(state.minTime, state.maxTime);
+    const kYear = computePeriodTotals(yearStart, todayEnd);
 
-    const activeCount = getContributingStations().length;
+    const activeCount = activeWu.length;
     const modeTag = state.biasCorrection ? "Bias-corrected IDW" : "Raw IDW";
+
+    const lblToday = document.getElementById("kpi-today-label");
+    const lblStorm = document.getElementById("kpi-storm-label");
+    const lblWy = document.getElementById("kpi-wy-label");
+    const lblYear = document.getElementById("kpi-year-label");
+    if (lblToday) lblToday.textContent = `Latest Day (${todayLbl})`;
+    if (lblStorm) lblStorm.textContent = `Last 7 Days (${stormLbl})`;
+    if (lblWy) lblWy.textContent = `Water Year ${wyLabel} (Oct 1–${todayLbl})`;
+    if (lblYear) lblYear.textContent = `Past 12 Months`;
 
     el.kpiToday.textContent = fmtIn(kToday.houseCorr);
     el.kpiTodaySub.textContent = state.biasCorrection
@@ -384,10 +410,10 @@
     el.kpiStormSub.textContent = `Raw IDW: ${fmtIn(kStorm.houseRaw)} · Peak ${kStorm.peakLabel}`;
 
     el.kpiDec.textContent = fmtIn(kWy.houseCorr);
-    el.kpiDecSub.textContent = `Dec: ${fmtIn(kDec.houseCorr)} · Raw WY: ${fmtIn(kWy.houseRaw)}`;
+    el.kpiDecSub.textContent = `Raw WY IDW: ${fmtIn(kWy.houseRaw)}`;
 
     el.kpiSeason.textContent = fmtIn(kYear.houseCorr);
-    el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kYear.houseRaw)} · Jan 1–Dec 31`;
+    el.kpiSeasonSub.textContent = `Raw IDW: ${fmtIn(kYear.houseRaw)} · ${fmtMonthDay.format(new Date(yearStart))}–${todayLbl}`;
   }
 
   // --- Render Station Toggle Cards (WU + NOAA Reference Benchmarks) ---
