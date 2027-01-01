@@ -4,8 +4,8 @@
     "lat": 33.451,
     "lon": -117.657
   },
-  "collected_at": "2027-01-01T07:55:00-08:00",
-  "noaa_updated_at": "2027-01-01T07:56:09-08:00",
+  "collected_at": "2027-01-01T09:49:00-08:00",
+  "noaa_updated_at": "2027-01-01T10:04:55-08:00",
   "date_range": {
     "start": "2026-01-01",
     "end": "2027-01-01"
@@ -74,27 +74,27 @@
       "total_days": 366,
       "rank": 1,
       "diagnostics": {
-        "r2": 0.996,
+        "r2": 0.995,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 1.09,
-        "late_ratio": 1.076,
-        "drift_pct": 1.3,
+        "late_ratio": 1.063,
+        "drift_pct": 2.5,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 1.068,
-        "bias_pct": 6.8,
+        "est_bias_ratio": 1.065,
+        "bias_pct": 6.5,
         "correction_multiplier": 0.94,
         "bias_label": "Slight High (+7%)",
         "bias_category": "slight_high",
         "default_included": true,
-        "season_raw_total": 20.12,
-        "season_corrected_total": 18.91
+        "season_raw_total": 20.48,
+        "season_corrected_total": 19.25
       }
     },
     {
@@ -131,21 +131,21 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.928,
-        "late_ratio": 1.015,
-        "drift_pct": 9.4,
+        "late_ratio": 1.031,
+        "drift_pct": 11.0,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 0.946,
-        "bias_pct": -5.4,
+        "est_bias_ratio": 0.952,
+        "bias_pct": -4.8,
         "correction_multiplier": 1.0,
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 17.66,
-        "season_corrected_total": 17.66
+        "season_raw_total": 18.15,
+        "season_corrected_total": 18.15
       }
     },
     {
@@ -184,7 +184,7 @@
       "total_days": 366,
       "rank": 3,
       "diagnostics": {
-        "r2": 0.659,
+        "r2": 0.641,
         "false_rain_dates": [
           {
             "date": "2026-03-30",
@@ -219,25 +219,25 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.929,
-        "late_ratio": 0.204,
-        "drift_pct": 78.0,
+        "late_ratio": 0.202,
+        "drift_pct": 78.2,
         "is_anomalous": true,
         "anomaly_reasons": [
           "7 false dry-day spikes (+1.39 in)",
           "Abrupt gauge drift (0.93x earlier -> 0.20x late Dec)",
-          "Low storm correlation (R\u00b2 = 0.66)"
+          "Low storm correlation (R\u00b2 = 0.64)"
         ]
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.743,
-        "bias_pct": -25.7,
+        "est_bias_ratio": 0.734,
+        "bias_pct": -26.6,
         "correction_multiplier": 1.0,
         "bias_label": "Faulty (Sensor Drift)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 14.97,
-        "season_corrected_total": 14.97
+        "season_raw_total": 15.04,
+        "season_corrected_total": 15.04
       }
     },
     {
@@ -268,7 +268,7 @@
       "total_days": 366,
       "rank": 4,
       "diagnostics": {
-        "r2": 0.985,
+        "r2": 0.986,
         "false_rain_dates": [
           {
             "date": "2026-05-26",
@@ -283,8 +283,8 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.916,
-        "late_ratio": 0.957,
-        "drift_pct": 4.5,
+        "late_ratio": 0.952,
+        "drift_pct": 4.0,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
@@ -296,8 +296,8 @@
         "bias_label": "Slight Low (-9%)",
         "bias_category": "slight_low",
         "default_included": true,
-        "season_raw_total": 17.2,
-        "season_corrected_total": 18.92
+        "season_raw_total": 17.56,
+        "season_corrected_total": 19.32
       }
     },
     {
@@ -328,27 +328,27 @@
       "total_days": 366,
       "rank": 5,
       "diagnostics": {
-        "r2": 0.977,
+        "r2": 0.969,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.686,
-        "late_ratio": 0.772,
-        "drift_pct": 12.7,
+        "late_ratio": 0.803,
+        "drift_pct": 17.1,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.698,
-        "bias_pct": -30.2,
-        "correction_multiplier": 1.43,
-        "bias_label": "Chronic Under (-30%)",
+        "est_bias_ratio": 0.707,
+        "bias_pct": -29.3,
+        "correction_multiplier": 1.41,
+        "bias_label": "Chronic Under (-29%)",
         "bias_category": "under",
         "default_included": true,
-        "season_raw_total": 13.24,
-        "season_corrected_total": 18.93
+        "season_raw_total": 13.71,
+        "season_corrected_total": 19.33
       }
     },
     {
@@ -379,7 +379,7 @@
       "total_days": 366,
       "rank": 6,
       "diagnostics": {
-        "r2": 0.905,
+        "r2": 0.912,
         "false_rain_dates": [
           {
             "date": "2026-03-20",
@@ -395,21 +395,21 @@
         ],
         "rollover_dates": [],
         "early_ratio": 1.456,
-        "late_ratio": 1.494,
-        "drift_pct": 2.7,
+        "late_ratio": 1.459,
+        "drift_pct": 0.3,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 1.455,
-        "bias_pct": 45.5,
+        "est_bias_ratio": 1.44,
+        "bias_pct": 44.0,
         "correction_multiplier": 0.69,
-        "bias_label": "Chronic Over (+46%)",
+        "bias_label": "Chronic Over (+44%)",
         "bias_category": "over",
         "default_included": true,
-        "season_raw_total": 27.05,
-        "season_corrected_total": 18.66
+        "season_raw_total": 27.46,
+        "season_corrected_total": 18.95
       }
     },
     {
@@ -452,7 +452,7 @@
       "total_days": 366,
       "rank": 7,
       "diagnostics": {
-        "r2": 0.984,
+        "r2": 0.979,
         "false_rain_dates": [
           {
             "date": "2026-01-09",
@@ -472,21 +472,21 @@
         ],
         "rollover_dates": [],
         "early_ratio": 0.974,
-        "late_ratio": 1.003,
-        "drift_pct": 3.0,
+        "late_ratio": 1.063,
+        "drift_pct": 9.1,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 0.971,
-        "bias_pct": -2.9,
+        "est_bias_ratio": 0.987,
+        "bias_pct": -1.3,
         "correction_multiplier": 1.0,
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 18.26,
-        "season_corrected_total": 18.26
+        "season_raw_total": 18.98,
+        "season_corrected_total": 18.98
       }
     },
     {
@@ -536,21 +536,21 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 1.072,
-        "late_ratio": 1.025,
-        "drift_pct": 4.3,
+        "late_ratio": 1.016,
+        "drift_pct": 5.2,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 1.039,
-        "bias_pct": 3.9,
+        "est_bias_ratio": 1.035,
+        "bias_pct": 3.5,
         "correction_multiplier": 1.0,
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 19.72,
-        "season_corrected_total": 19.72
+        "season_raw_total": 20.08,
+        "season_corrected_total": 20.08
       }
     },
     {
@@ -626,7 +626,7 @@
       "total_days": 366,
       "rank": 9,
       "diagnostics": {
-        "r2": 0.668,
+        "r2": 0.705,
         "false_rain_dates": [
           {
             "date": "2026-08-13",
@@ -695,26 +695,26 @@
           }
         ],
         "early_ratio": 1.763,
-        "late_ratio": 1.286,
-        "drift_pct": 27.1,
+        "late_ratio": 1.205,
+        "drift_pct": 31.7,
         "is_anomalous": true,
         "anomaly_reasons": [
           "Incomplete record (117/366 days)",
           "9 false dry-day spikes (+0.89 in)",
           "Rolling-24h / reset carry-over bug (5 double-counted days)",
-          "Low storm correlation (R\u00b2 = 0.67)"
+          "Low storm correlation (R\u00b2 = 0.70)"
         ]
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 1.435,
-        "bias_pct": 43.5,
+        "est_bias_ratio": 1.397,
+        "bias_pct": 39.7,
         "correction_multiplier": 1.0,
         "bias_label": "Faulty (Rollover Bug)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 17.13,
-        "season_corrected_total": 17.13
+        "season_raw_total": 17.21,
+        "season_corrected_total": 17.21
       }
     },
     {
@@ -780,7 +780,7 @@
       "total_days": 366,
       "rank": 10,
       "diagnostics": {
-        "r2": 0.966,
+        "r2": 0.963,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
@@ -795,14 +795,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.572,
-        "bias_pct": -42.8,
-        "correction_multiplier": 1.75,
-        "bias_label": "Incomplete / Low (-43%)",
+        "est_bias_ratio": 0.591,
+        "bias_pct": -40.9,
+        "correction_multiplier": 1.69,
+        "bias_label": "Incomplete / Low (-41%)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 2.88,
-        "season_corrected_total": 5.04
+        "season_raw_total": 3.22,
+        "season_corrected_total": 5.44
       }
     },
     {
@@ -1094,22 +1094,20 @@
         "2026-12-26",
         "2026-12-27",
         "2026-12-28",
-        "2026-12-29",
-        "2026-12-30",
-        "2027-01-01"
+        "2026-12-29"
       ],
       "source": "NOAA",
       "is_reference": true,
       "distance_mi": 1.85,
       "bearing": "ENE",
       "spatial_weight_raw": 0.0,
-      "coverage_pct": 24.3,
-      "present_days": 89,
+      "coverage_pct": 24.9,
+      "present_days": 91,
       "total_days": 366,
-      "latest_date": "2026-12-31",
+      "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.874,
-        "storms_matched": 10,
+        "r2": 0.925,
+        "storms_matched": 11,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "rollover_dates": [],
@@ -1121,14 +1119,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.909,
-        "bias_pct": -9.1,
+        "est_bias_ratio": 0.832,
+        "bias_pct": -16.8,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-9% vs WU)",
+        "bias_label": "NOAA Ref (-17% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 12.92,
-        "season_corrected_total": 12.92
+        "season_raw_total": 15.69,
+        "season_corrected_total": 15.69
       },
       "rank": 11
     },
@@ -1203,7 +1201,7 @@
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.965,
+        "r2": 0.976,
         "storms_matched": 14,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -1216,10 +1214,10 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 1.024,
-        "bias_pct": 2.4,
+        "est_bias_ratio": 1.003,
+        "bias_pct": 0.3,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (+2% vs WU)",
+        "bias_label": "NOAA Ref (+0% vs WU)",
         "bias_category": "noaa",
         "default_included": true,
         "season_raw_total": 19.25,
@@ -1284,7 +1282,7 @@
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.93,
+        "r2": 0.945,
         "storms_matched": 13,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -1297,10 +1295,10 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.957,
-        "bias_pct": -4.3,
+        "est_bias_ratio": 0.936,
+        "bias_pct": -6.4,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-4% vs WU)",
+        "bias_label": "NOAA Ref (-6% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
         "season_raw_total": 16.68,
@@ -1326,20 +1324,21 @@
         "2026-03-06",
         "2026-03-07",
         "2026-12-28",
-        "2026-12-29"
+        "2026-12-29",
+        "2026-12-30"
       ],
       "source": "NOAA",
       "is_reference": true,
       "distance_mi": 19.92,
       "bearing": "NW",
       "spatial_weight_raw": 0.0,
-      "coverage_pct": 98.9,
-      "present_days": 362,
+      "coverage_pct": 98.6,
+      "present_days": 361,
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.533,
-        "storms_matched": 14,
+        "r2": 0.75,
+        "storms_matched": 13,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "rollover_dates": [],
@@ -1351,14 +1350,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.535,
-        "bias_pct": -46.5,
+        "est_bias_ratio": 0.634,
+        "bias_pct": -36.6,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-47% vs WU)",
+        "bias_label": "NOAA Ref (-37% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 10.3,
-        "season_corrected_total": 10.3
+        "season_raw_total": 10.75,
+        "season_corrected_total": 10.75
       },
       "rank": 14
     }
@@ -8638,10 +8637,10 @@
         "KCASANCL214": 0.81,
         "KCASANCL296": 0.71,
         "KCASANCL81": 0.25,
-        "US1CAOR0111": null,
+        "US1CAOR0111": 0.59,
         "US1CAOR0070": 0.19,
         "US1CAOR0112": 0.16,
-        "USW00093184": 0.012
+        "USW00093184": null
       }
     },
     {
@@ -8661,27 +8660,27 @@
         "US1CAOR0111": 0.75,
         "US1CAOR0070": 1.41,
         "US1CAOR0112": 1.31,
-        "USW00093184": 0.894
+        "USW00093184": 0.874
       }
     },
     {
       "date": "2027-01-01",
       "has_hourly": true,
       "values": {
-        "KCASANCL8": 1.3,
-        "KCACAPIS62": 1.26,
-        "KCASANCL234": 0.27,
-        "KCASANCL97": 1.35,
-        "KCACAPIS66": 1.09,
-        "KCADANAP75": 2.12,
-        "KCADANAP62": 1.4,
-        "KCASANCL214": 1.38,
-        "KCASANCL296": 2.94,
-        "KCASANCL81": 0.95,
-        "US1CAOR0111": null,
+        "KCASANCL8": 1.66,
+        "KCACAPIS62": 1.75,
+        "KCASANCL234": 0.34,
+        "KCASANCL97": 1.71,
+        "KCACAPIS66": 1.56,
+        "KCADANAP75": 2.53,
+        "KCADANAP62": 2.12,
+        "KCASANCL214": 1.74,
+        "KCASANCL296": 3.02,
+        "KCASANCL81": 1.29,
+        "US1CAOR0111": 2.18,
         "US1CAOR0070": 4.26,
         "US1CAOR0112": 3.95,
-        "USW00093184": 0.37
+        "USW00093184": 0.858
       }
     }
   ],
@@ -18826,7 +18825,7 @@
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
-        "USW00093184": 0.02
+        "USW00093184": 0.0
       }
     },
     {
@@ -19425,17 +19424,59 @@
         "KCASANCL8": 0.09,
         "KCACAPIS62": 0.12,
         "KCASANCL234": 0.0,
-        "KCASANCL97": 0.07,
-        "KCACAPIS66": 0.14,
-        "KCADANAP75": 0.11,
-        "KCADANAP62": 0.15,
+        "KCASANCL97": 0.08,
+        "KCACAPIS66": 0.15,
+        "KCADANAP75": 0.12,
+        "KCADANAP62": 0.16,
         "KCASANCL214": 0.08,
         "KCASANCL296": 0.06,
         "KCASANCL81": 0.09,
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
-        "USW00093184": 0.0
+        "USW00093184": 0.248
+      }
+    },
+    {
+      "ts": "2027-01-01T08:00:00",
+      "date": "2027-01-01",
+      "hour": 8,
+      "values": {
+        "KCASANCL8": 0.25,
+        "KCACAPIS62": 0.29,
+        "KCASANCL234": 0.05,
+        "KCASANCL97": 0.23,
+        "KCACAPIS66": 0.27,
+        "KCADANAP75": 0.24,
+        "KCADANAP62": 0.3,
+        "KCASANCL214": 0.25,
+        "KCASANCL296": 0.11,
+        "KCASANCL81": 0.23,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.209
+      }
+    },
+    {
+      "ts": "2027-01-01T09:00:00",
+      "date": "2027-01-01",
+      "hour": 9,
+      "values": {
+        "KCASANCL8": 0.11,
+        "KCACAPIS62": 0.2,
+        "KCASANCL234": 0.02,
+        "KCASANCL97": 0.12,
+        "KCACAPIS66": 0.19,
+        "KCADANAP75": 0.16,
+        "KCADANAP62": 0.41,
+        "KCASANCL214": 0.11,
+        "KCASANCL296": 0.05,
+        "KCASANCL81": 0.11,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.031
       }
     }
   ],
