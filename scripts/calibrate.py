@@ -507,8 +507,60 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
     # Strip internal daily_map before JSON serialization
     stations_out = []
     for st in all_stations_combined:
-        s_copy = {k: v for k, v in st.items() if k not in ("daily_map", "rain_days", "hourly")}
+        s_copy = {k: v for k, v in st.items() if k not in ("daily_map", "rain_days", "hourly", "subhourly_15m", "subhourly_last_slot")}
         stations_out.append(s_copy)
+
+    # Build 15-minute sub-hourly records strictly for data < 5 days old (end_date - 4 days .. end_date)
+    end_dt = dt.date.fromisoformat(raw["date_range"]["end"])
+    sub_cutoff = (end_dt - dt.timedelta(days=4)).isoformat()
+    subhourly_dates = sorted({
+        d
+        for st in all_stations_combined
+        for d in st.get("subhourly_15m", {}).keys()
+        if d >= sub_cutoff
+    })
+    subhourly_rows = []
+    sub_last_slot_by_st: dict[str, str] = {}
+    for st in all_stations_combined:
+        if st.get("subhourly_last_slot"):
+            sub_last_slot_by_st[st["id"]] = st["subhourly_last_slot"]
+
+    for d in subhourly_dates:
+        if d == raw["date_range"]["end"]:
+            max_slot_min = 0
+            for st in all_stations_combined:
+                dmap = st.get("subhourly_15m", {}).get(d, {})
+                for hhmm in dmap.keys():
+                    hh, mm = hhmm.split(":")
+                    max_slot_min = max(max_slot_min, int(hh) * 60 + int(mm))
+                last_s = sub_last_slot_by_st.get(st["id"], "")
+                if last_s.startswith(d + "T"):
+                    hh, mm = last_s[11:16].split(":")
+                    max_slot_min = max(max_slot_min, int(hh) * 60 + int(mm))
+            max_idx = max_slot_min // 15
+        else:
+            max_idx = 95
+        for idx in range(max_idx + 1):
+            tot_m = idx * 15
+            hh, mm = divmod(tot_m, 60)
+            hhmm = f"{hh:02d}:{mm:02d}"
+            ts = f"{d}T{hhmm}:00"
+            vals: dict[str, float | None] = {}
+            for st in all_stations_combined:
+                dmap = st.get("subhourly_15m", {}).get(d)
+                if dmap is None:
+                    vals[st["id"]] = None
+                else:
+                    last_s = sub_last_slot_by_st.get(st["id"])
+                    if d == raw["date_range"]["end"] and last_s and ts > last_s:
+                        vals[st["id"]] = None
+                    else:
+                        vals[st["id"]] = round(float(dmap.get(hhmm, 0.0)), 3)
+            subhourly_rows.append({
+                "ts": ts,
+                "date": d,
+                "values": vals,
+            })
 
     # Compute default weighted daily series for CSV export (WU stations only)
     default_ids = [s["id"] for s in stations if s["calibration"]["default_included"]]
@@ -521,11 +573,14 @@ def compute_dataset(raw: dict[str, Any]) -> dict[str, Any]:
         "noaa_updated_at": raw.get("noaa_updated_at"),
         "date_range": raw["date_range"],
         "hourly_dates": hourly_dates,
+        "subhourly_interval_min": 15,
+        "subhourly_dates": subhourly_dates,
         "anchor_station_ids": [a["id"] for a in anchor_stations],
         "idw_params": {"power": 1.5, "smoothing_mi": 0.25},
         "stations": stations_out,
         "daily": daily_rows,
         "hourly": hourly_rows,
+        "subhourly": subhourly_rows,
         "historical_wy": raw.get("historical_wy"),
     }
 
