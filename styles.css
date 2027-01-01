@@ -1458,3 +1458,93 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Collapsible Zippie Panels (Station Selector & Daily/Hourly Sheet) */
+details.zippie-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+details.zippie-panel > summary.zippie-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s ease;
+}
+
+details.zippie-panel > summary.zippie-summary::-webkit-details-marker {
+  display: none;
+}
+
+details.zippie-panel > summary.zippie-summary:hover {
+  background: var(--surface-hover);
+}
+
+.zippie-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.zippie-title-group h2 {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.zippie-title-group .panel-hint {
+  margin: 2px 0 0;
+}
+
+.zippie-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.18s ease, color 0.14s ease;
+}
+
+details.zippie-panel[open] > summary.zippie-summary .zippie-chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+.zippie-state-pill {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+details.zippie-panel:not([open]) .zippie-state-pill::after {
+  content: "Show";
+}
+
+details.zippie-panel[open] .zippie-state-pill::after {
+  content: "Hide";
+}
+
+.zippie-body {
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.storm-grade-exp {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
