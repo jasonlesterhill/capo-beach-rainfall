@@ -64,6 +64,10 @@
     wySpan: "full", // "full" (Oct-Sep) | "ytd" (Oct-Today)
     wyEnabledYears: new Set([2027, 2026, 2025, 2024, 2023]),
     wyHoverIdx: null,
+    // Storm Size Distribution & Grade 1-5 panel state
+    stormFilter: "all", // "all" | "multiday" | "hourly"
+    stormGradeFilter: null, // null or 1..5
+    stormSort: { key: "date", dir: "desc" },
   };
 
   // DOM References
@@ -121,6 +125,15 @@
     wyStage: document.getElementById("wy-chart-stage"),
     wyCanvas: document.getElementById("wy-chart"),
     wyTooltip: document.getElementById("wy-tooltip"),
+    stormDistGrid: document.getElementById("storm-dist-grid"),
+    stormFilterBar: document.getElementById("storm-filter-bar"),
+    stormFilterLabel: document.getElementById("storm-filter-label"),
+    stormThead: document.getElementById("storm-thead"),
+    stormTbody: document.getElementById("storm-tbody"),
+    stormTfoot: document.getElementById("storm-tfoot"),
+    btnStormAll: document.getElementById("btn-storm-all"),
+    btnStormMulti: document.getElementById("btn-storm-multi"),
+    btnStormHourly: document.getElementById("btn-storm-hourly"),
   };
 
   // --- Weighting & Calibration Math ---
@@ -2245,6 +2258,28 @@
 
     document.getElementById("btn-export-csv").addEventListener("click", exportCurrentCSV);
 
+    // Storm Size Distribution controls
+    document.querySelectorAll("[data-storm-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.stormFilter = btn.dataset.stormFilter;
+        document.querySelectorAll("[data-storm-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderStormPanel();
+      });
+    });
+
+    const btnClearGrade = document.getElementById("btn-clear-storm-grade");
+    if (btnClearGrade) {
+      btnClearGrade.addEventListener("click", () => {
+        state.stormGradeFilter = null;
+        renderStormPanel();
+      });
+    }
+
+    const btnExportStorms = document.getElementById("btn-export-storms-csv");
+    if (btnExportStorms) {
+      btnExportStorms.addEventListener("click", exportStormsCSV);
+    }
+
     // Modals
     document.getElementById("btn-diagnostics").addEventListener("click", () => {
       renderDiagnosticsModal();
@@ -2311,12 +2346,421 @@
     ro.observe(el.wyStage);
   }
 
+  // --- Storm Size Distribution & Grade 1-5 Catalog ---
+  const STORM_GRADES = [
+    { grade: 1, name: "Trace / Sprinkle", shortName: "Trace", range: "< 0.25\"", min: 0.0, max: 0.25, color: "#64748b", desc: "Brief coastal shower or light drizzle" },
+    { grade: 2, name: "Light Storm", shortName: "Light", range: "0.25–0.74\"", min: 0.25, max: 0.75, color: "#14b8a6", desc: "Passing frontal band; wets soil" },
+    { grade: 3, name: "Moderate Storm", shortName: "Moderate", range: "0.75–1.49\"", min: 0.75, max: 1.50, color: "#38bdf8", desc: "Classic SoCal 1–3 day rainstorm" },
+    { grade: 4, name: "Heavy Storm", shortName: "Heavy", range: "1.50–2.99\"", min: 1.50, max: 3.00, color: "#f59e0b", desc: "Strong Pacific storm; runoff & ponding" },
+    { grade: 5, name: "Major / AR", shortName: "Major / AR", range: "≥ 3.00\"", min: 3.00, max: Infinity, color: "#f43f5e", desc: "Atmospheric River / multi-day deluge" },
+  ];
+
+  function classifyStormGrade(totalIn) {
+    const rounded = Math.round(totalIn * 100) / 100;
+    for (let i = STORM_GRADES.length - 1; i >= 0; i--) {
+      if (rounded >= STORM_GRADES[i].min) return STORM_GRADES[i];
+    }
+    return STORM_GRADES[0];
+  }
+
+  function computeNoaaClimatologyDist(multiDayOnly) {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let total = 0;
+    const hwy = state.data && state.data.historical_wy;
+    if (!hwy || !hwy.years) return { counts, total };
+    for (const yr of hwy.years) {
+      const dr = yr.daily_rain || {};
+      let runDays = 0;
+      let runSum = 0;
+      for (let dIdx = 0; dIdx <= 366; dIdx++) {
+        const v = Number(dr[String(dIdx)] || 0);
+        if (v >= 0.02) {
+          runDays++;
+          runSum += v;
+        } else if (runDays > 0) {
+          if (!multiDayOnly || runDays >= 2) {
+            const g = classifyStormGrade(runSum).grade;
+            counts[g]++;
+            total++;
+          }
+          runDays = 0;
+          runSum = 0;
+        }
+      }
+      if (runDays > 0 && (!multiDayOnly || runDays >= 2)) {
+        const g = classifyStormGrade(runSum).grade;
+        counts[g]++;
+        total++;
+      }
+    }
+    return { counts, total };
+  }
+
+  function detectStormEvents() {
+    if (!state.data || !state.dailyBuckets.length) return [];
+    const hourlyByDate = new Map();
+    for (const hb of state.hourlyBuckets) {
+      const est = computeHouseEstimate(hb.values);
+      if (!hourlyByDate.has(hb.date)) hourlyByDate.set(hb.date, []);
+      hourlyByDate.get(hb.date).push({ ...hb, houseCorr: est.corr, houseRaw: est.raw });
+    }
+
+    const runs = [];
+    let cur = [];
+    for (const db of state.dailyBuckets) {
+      const est = computeHouseEstimate(db.values);
+      const dayRec = { ...db, houseCorr: est.corr, houseRaw: est.raw };
+      if (est.corr >= 0.02) {
+        cur.push(dayRec);
+      } else if (cur.length > 0) {
+        runs.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length > 0) runs.push(cur);
+
+    return runs.map((days) => {
+      const first = days[0];
+      const last = days[days.length - 1];
+      let totalCorr = 0;
+      let totalRaw = 0;
+      let peakDayIn = 0;
+      let peakDayDate = first.date;
+      let noaaSum = 0;
+      let noaaObs = 0;
+      let allHourly = true;
+      let elapsedHours = 0;
+      const stormHours = [];
+
+      for (const d of days) {
+        totalCorr += d.houseCorr;
+        totalRaw += d.houseRaw;
+        if (d.houseCorr > peakDayIn) {
+          peakDayIn = d.houseCorr;
+          peakDayDate = d.date;
+        }
+        const nv = d.values ? d.values["US1CAOR0070"] : null;
+        if (nv !== null && nv !== undefined) {
+          noaaSum += nv;
+          noaaObs++;
+        }
+        const hrs = hourlyByDate.get(d.date) || [];
+        if (d.has_hourly && hrs.length > 0) {
+          elapsedHours += hrs.length;
+          stormHours.push(...hrs);
+        } else {
+          allHourly = false;
+          elapsedHours += 24;
+        }
+      }
+
+      const wetHoursList = stormHours.filter((h) => h.houseCorr >= 0.005);
+      const wetHours = allHourly ? wetHoursList.length : 0;
+      let peakHourIn = 0;
+      let peakHourTs = null;
+      for (const h of stormHours) {
+        if (h.houseCorr > peakHourIn) {
+          peakHourIn = h.houseCorr;
+          peakHourTs = h.ts;
+        }
+      }
+
+      const avgWetInHr = allHourly && wetHours > 0 ? totalCorr / wetHours : null;
+      const avgSpanInHr = elapsedHours > 0 ? totalCorr / elapsedHours : 0;
+      const lastHrs = hourlyByDate.get(last.date) || [];
+      const endMs = allHourly && lastHrs.length > 0 && last.date === state.data.date_range.end
+        ? lastHrs[lastHrs.length - 1].endMs
+        : last.endMs;
+      const gradeInfo = classifyStormGrade(totalCorr);
+
+      return {
+        startDate: first.date,
+        endDate: last.date,
+        startMs: first.startMs,
+        endMs,
+        daysCount: days.length,
+        totalCorr,
+        totalRaw,
+        peakDayIn,
+        peakDayDate,
+        hasHourly: allHourly,
+        wetHours,
+        elapsedHours,
+        avgWetInHr,
+        avgSpanInHr,
+        avgSortVal: avgWetInHr !== null ? avgWetInHr : avgSpanInHr,
+        peakHourIn: allHourly ? peakHourIn : null,
+        peakHourTs,
+        noaaSjcIn: noaaObs > 0 ? noaaSum : null,
+        grade: gradeInfo.grade,
+        gradeInfo,
+      };
+    });
+  }
+
+  function formatStormDateRange(startDate, endDate) {
+    const s = new Date(parseLocalDate(startDate));
+    const e = new Date(parseLocalDate(endDate));
+    if (startDate === endDate) {
+      return fmtDateYear.format(s);
+    }
+    if (s.getFullYear() === e.getFullYear()) {
+      return `${fmtMonthDay.format(s)} – ${fmtMonthDay.format(e)}, ${e.getFullYear()}`;
+    }
+    return `${fmtMonthDay.format(s)}, ${s.getFullYear()} – ${fmtMonthDay.format(e)}, ${e.getFullYear()}`;
+  }
+
+  function getFilteredStorms(allStorms) {
+    let list = allStorms;
+    if (state.stormFilter === "multiday") {
+      list = list.filter((s) => s.daysCount >= 2);
+    } else if (state.stormFilter === "hourly") {
+      list = list.filter((s) => s.hasHourly);
+    }
+    return list;
+  }
+
+  function renderStormPanel() {
+    if (!el.stormDistGrid || !state.data) return;
+    const allStorms = detectStormEvents();
+    const multiCount = allStorms.filter((s) => s.daysCount >= 2).length;
+    const hourlyCount = allStorms.filter((s) => s.hasHourly).length;
+    if (el.btnStormAll) el.btnStormAll.textContent = `All Storms (${allStorms.length})`;
+    if (el.btnStormMulti) el.btnStormMulti.textContent = `Multi-Day 2+d (${multiCount})`;
+    if (el.btnStormHourly) el.btnStormHourly.textContent = `Hourly Oct–Now (${hourlyCount})`;
+
+    const scopeStorms = getFilteredStorms(allStorms);
+    const clim = computeNoaaClimatologyDist(state.stormFilter === "multiday");
+    const scopeCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const s of scopeStorms) scopeCounts[s.grade]++;
+
+    el.stormDistGrid.innerHTML = STORM_GRADES.map((g) => {
+      const cnt = scopeCounts[g.grade];
+      const pct = scopeStorms.length > 0 ? (cnt / scopeStorms.length) * 100 : 0;
+      const climCnt = clim.counts[g.grade] || 0;
+      const climPct = clim.total > 0 ? (climCnt / clim.total) * 100 : 0;
+      const isSel = state.stormGradeFilter === g.grade;
+      return `
+        <button type="button" class="storm-grade-card ${isSel ? "is-selected" : ""}" data-grade-pick="${g.grade}" style="--grade-color:${g.color}" title="${g.desc}. Click to filter table to Grade ${g.grade}.">
+          <div class="storm-grade-top">
+            <span class="storm-grade-pill">Grade ${g.grade}</span>
+            <span class="storm-grade-range">${g.range}</span>
+          </div>
+          <div class="storm-grade-name">${g.name}</div>
+          <div class="storm-grade-stat">
+            <span class="storm-grade-count">${cnt}</span>
+            <span class="storm-grade-share">${pct.toFixed(0)}% of storms</span>
+          </div>
+          <div class="storm-bars">
+            <div class="storm-bar-row">
+              <span class="storm-bar-lbl">12 Mo</span>
+              <span class="storm-bar-track"><span class="storm-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></span></span>
+              <span>${pct.toFixed(0)}%</span>
+            </div>
+            <div class="storm-bar-row">
+              <span class="storm-bar-lbl">9-Yr</span>
+              <span class="storm-bar-track"><span class="storm-bar-fill is-clim" style="width:${Math.min(100, climPct).toFixed(1)}%"></span></span>
+              <span>${climPct.toFixed(0)}%</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join("");
+
+    el.stormDistGrid.querySelectorAll("[data-grade-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const g = Number(btn.dataset.gradePick);
+        state.stormGradeFilter = state.stormGradeFilter === g ? null : g;
+        renderStormPanel();
+      });
+    });
+
+    let rows = scopeStorms;
+    if (state.stormGradeFilter !== null) {
+      rows = rows.filter((s) => s.grade === state.stormGradeFilter);
+      const gi = STORM_GRADES.find((x) => x.grade === state.stormGradeFilter);
+      el.stormFilterBar.hidden = false;
+      el.stormFilterLabel.innerHTML = `Showing <strong>${rows.length}</strong> Grade ${gi.grade} (${gi.name}, ${gi.range}) storm${rows.length === 1 ? "" : "s"}.`;
+    } else {
+      el.stormFilterBar.hidden = true;
+    }
+
+    const { key, dir } = state.stormSort;
+    const mul = dir === "asc" ? 1 : -1;
+    rows = [...rows].sort((a, b) => {
+      if (key === "date") return a.startDate.localeCompare(b.startDate) * mul;
+      if (key === "grade") return ((a.grade - b.grade) || (a.totalCorr - b.totalCorr)) * mul;
+      if (key === "days") return ((a.daysCount - b.daysCount) || (a.wetHours - b.wetHours)) * mul;
+      if (key === "total") return (a.totalCorr - b.totalCorr) * mul;
+      if (key === "avg") return (a.avgSortVal - b.avgSortVal) * mul;
+      if (key === "peak") return ((a.peakHourIn || 0) - (b.peakHourIn || 0)) * mul;
+      return 0;
+    });
+
+    const sortInd = (k) => (state.stormSort.key === k ? (state.stormSort.dir === "asc" ? " ▲" : " ▼") : "");
+    el.stormThead.innerHTML = `
+      <tr>
+        <th class="sortable" data-storm-sort="grade">Grade (1–5)${sortInd("grade")}</th>
+        <th class="sortable" data-storm-sort="date" style="text-align:left">Storm Window${sortInd("date")}</th>
+        <th class="sortable num" data-storm-sort="days">Duration${sortInd("days")}</th>
+        <th class="sortable num" data-storm-sort="total">Total (House Est.)${sortInd("total")}</th>
+        <th class="num">Raw IDW</th>
+        <th class="sortable num" data-storm-sort="avg" title="Wet-hour average intensity for hourly storms (plus overall storm-span average below)">Avg in/hr${sortInd("avg")}</th>
+        <th class="sortable num" data-storm-sort="peak">Peak Hour${sortInd("peak")}</th>
+        <th class="num">Peak Day</th>
+        <th class="num">NOAA SJC (3.5 mi)</th>
+      </tr>
+    `;
+
+    el.stormThead.querySelectorAll("[data-storm-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.stormSort;
+        if (state.stormSort.key === k) {
+          state.stormSort.dir = state.stormSort.dir === "desc" ? "asc" : "desc";
+        } else {
+          state.stormSort = { key: k, dir: "desc" };
+        }
+        renderStormPanel();
+      });
+    });
+
+    const maxTot = Math.max(0.5, ...allStorms.map((s) => s.totalCorr));
+    if (rows.length === 0) {
+      el.stormTbody.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center;padding:18px">No storms match this filter.</td></tr>`;
+      el.stormTfoot.innerHTML = "";
+      return;
+    }
+
+    el.stormTbody.innerHTML = rows.map((s) => {
+      const pctBar = Math.min(100, (s.totalCorr / maxTot) * 100).toFixed(1);
+      const hrBadge = s.hasHourly ? `<span class="badge badge-blue" style="margin-left:6px;font-size:0.65rem;padding:1px 5px">1h</span>` : "";
+      const durSub = s.hasHourly ? `${s.wetHours} wet hr${s.wetHours === 1 ? "" : "s"}` : "daily only";
+      const avgMain = s.avgWetInHr !== null ? `${s.avgWetInHr.toFixed(3)} in/hr` : `${s.avgSpanInHr.toFixed(3)} in/hr*`;
+      const avgSub = s.avgWetInHr !== null
+        ? `${s.avgSpanInHr.toFixed(3)}/hr over ${s.elapsedHours}h span`
+        : `${s.elapsedHours}h daily avg (pre-Oct)`;
+      const peakHrHtml = s.peakHourIn !== null
+        ? `<div class="storm-cell-main">${s.peakHourIn.toFixed(2)}"/hr</div><div class="storm-cell-sub">${s.peakHourTs ? fmtDateTime.format(new Date(parseLocalHour(s.peakHourTs))) : ""}</div>`
+        : `<span class="muted">—</span>`;
+      const peakDayFmt = fmtMonthDay.format(new Date(parseLocalDate(s.peakDayDate)));
+      const noaaHtml = s.noaaSjcIn !== null ? `${s.noaaSjcIn.toFixed(2)}"` : `<span class="muted">—</span>`;
+
+      return `
+        <tr data-storm-start="${s.startMs}" data-storm-end="${s.endMs}" data-storm-hr="${s.hasHourly ? "1" : "0"}" title="Click to zoom chart to ${formatStormDateRange(s.startDate, s.endDate)}">
+          <td>
+            <span class="storm-grade-pill" style="--grade-color:${s.gradeInfo.color}">G${s.grade} · ${s.gradeInfo.shortName}</span>
+          </td>
+          <td style="text-align:left">
+            <span class="storm-cell-main">${formatStormDateRange(s.startDate, s.endDate)}</span>${hrBadge}
+          </td>
+          <td class="num">
+            <div class="storm-cell-main">${s.daysCount} day${s.daysCount === 1 ? "" : "s"}</div>
+            <div class="storm-cell-sub">${durSub}</div>
+          </td>
+          <td class="num">
+            <div class="storm-tot-wrap">
+              <span class="storm-tot-bar" style="--grade-color:${s.gradeInfo.color}"><span style="width:${pctBar}%"></span></span>
+              <span class="storm-cell-main">${s.totalCorr.toFixed(2)}"</span>
+            </div>
+          </td>
+          <td class="num muted">${s.totalRaw.toFixed(2)}"</td>
+          <td class="num">
+            <div class="storm-cell-main">${avgMain}</div>
+            <div class="storm-cell-sub">${avgSub}</div>
+          </td>
+          <td class="num">${peakHrHtml}</td>
+          <td class="num">
+            <div class="storm-cell-main">${s.peakDayIn.toFixed(2)}"</div>
+            <div class="storm-cell-sub">${peakDayFmt}</div>
+          </td>
+          <td class="num">${noaaHtml}</td>
+        </tr>
+      `;
+    }).join("");
+
+    el.stormTbody.querySelectorAll("tr[data-storm-start]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const sMs = Number(tr.dataset.stormStart);
+        const eMs = Number(tr.dataset.stormEnd);
+        const hasHr = tr.dataset.stormHr === "1";
+        const pad = hasHr ? 6 * HOUR_MS : 12 * HOUR_MS;
+        state.selection = [sMs, eMs];
+        state.resolutionMode = hasHr ? "hourly" : "daily";
+        document.querySelectorAll("[data-res]").forEach((b) => b.classList.toggle("active", b.dataset.res === state.resolutionMode));
+        document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+        clampViewport(sMs - pad, eMs + pad);
+        renderChartAndMinimap();
+        renderSelectionPanel();
+        el.chartStage.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+
+    const sumCorr = rows.reduce((a, s) => a + s.totalCorr, 0);
+    const sumRaw = rows.reduce((a, s) => a + s.totalRaw, 0);
+    const sumDays = rows.reduce((a, s) => a + s.daysCount, 0);
+    const hrRows = rows.filter((s) => s.hasHourly && s.wetHours > 0);
+    const sumWetHrs = hrRows.reduce((a, s) => a + s.wetHours, 0);
+    const sumHrRain = hrRows.reduce((a, s) => a + s.totalCorr, 0);
+    const wtdAvgWet = sumWetHrs > 0 ? sumHrRain / sumWetHrs : null;
+    const maxPeakHr = hrRows.reduce((m, s) => Math.max(m, s.peakHourIn || 0), 0);
+    const maxPeakDay = rows.reduce((m, s) => Math.max(m, s.peakDayIn), 0);
+    const sumNoaa = rows.reduce((a, s) => a + (s.noaaSjcIn || 0), 0);
+
+    el.stormTfoot.innerHTML = `
+      <tr>
+        <td>Summary (${rows.length})</td>
+        <td style="text-align:left">Avg ${(sumCorr / rows.length).toFixed(2)}" / storm</td>
+        <td class="num">${sumDays} wet days${sumWetHrs > 0 ? ` · ${sumWetHrs}h` : ""}</td>
+        <td class="num">${sumCorr.toFixed(2)}"</td>
+        <td class="num">${sumRaw.toFixed(2)}"</td>
+        <td class="num">${wtdAvgWet !== null ? `${wtdAvgWet.toFixed(3)} in/hr` : "—"}</td>
+        <td class="num">${maxPeakHr > 0 ? `${maxPeakHr.toFixed(2)}"/hr` : "—"}</td>
+        <td class="num">${maxPeakDay.toFixed(2)}"</td>
+        <td class="num">${sumNoaa.toFixed(2)}"</td>
+      </tr>
+    `;
+  }
+
+  function exportStormsCSV() {
+    const allStorms = detectStormEvents();
+    let rows = getFilteredStorms(allStorms);
+    if (state.stormGradeFilter !== null) {
+      rows = rows.filter((s) => s.grade === state.stormGradeFilter);
+    }
+    const header = [
+      "grade", "grade_label", "start_date", "end_date", "days", "wet_hours", "elapsed_hours",
+      "house_est_total_in", "raw_idw_total_in", "avg_wet_in_per_hr", "avg_span_in_per_hr",
+      "peak_hour_in_per_hr", "peak_day_in", "peak_day_date", "noaa_sjc_in"
+    ];
+    const lines = [header.join(",")];
+    for (const s of [...rows].reverse()) {
+      lines.push([
+        s.grade, `"${s.gradeInfo.name}"`, s.startDate, s.endDate, s.daysCount,
+        s.hasHourly ? s.wetHours : "", s.elapsedHours,
+        s.totalCorr.toFixed(3), s.totalRaw.toFixed(3),
+        s.avgWetInHr !== null ? s.avgWetInHr.toFixed(4) : "",
+        s.avgSpanInHr.toFixed(4),
+        s.peakHourIn !== null ? s.peakHourIn.toFixed(3) : "",
+        s.peakDayIn.toFixed(3), s.peakDayDate,
+        s.noaaSjcIn !== null ? s.noaaSjcIn.toFixed(2) : ""
+      ].join(","));
+    }
+    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `capo-beach-storms-${state.stormFilter}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function renderAll() {
     renderKPIs();
     renderStationGrid();
     renderChartAndMinimap();
     renderSelectionPanel();
     renderWaterYearPanel();
+    renderStormPanel();
     renderDailyTable();
   }
 
