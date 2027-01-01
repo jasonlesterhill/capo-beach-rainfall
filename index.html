@@ -120,6 +120,7 @@
         <div class="toolbar-left">
           <div class="segmented" role="group" aria-label="Time range presets">
             <button type="button" class="seg-btn active" data-range="30d">Last 30 Days</button>
+            <button type="button" class="seg-btn" data-range="last-24h">Last 24h (15m)</button>
             <button type="button" class="seg-btn" data-range="storm-current">Last 4 Days (1h)</button>
             <button type="button" class="seg-btn" data-range="water-year">Water Year (Oct–Now)</button>
             <button type="button" class="seg-btn" data-range="year">Full Year (12 Mo)</button>
@@ -128,7 +129,8 @@
 
         <div class="toolbar-right">
           <div class="segmented" role="group" aria-label="Time resolution">
-            <button type="button" class="seg-btn active" data-res="auto" title="Automatically switches to hourly when zoomed in">Auto</button>
+            <button type="button" class="seg-btn active" data-res="auto" title="Automatically switches between 15-min (<5d), hourly, and daily as you zoom">Auto</button>
+            <button type="button" class="seg-btn" data-res="subhourly" title="15-minute native Weather Underground cadence (available for data < 5 days old)">15-Min</button>
             <button type="button" class="seg-btn" data-res="hourly" title="Show hourly resolution where available">Hourly</button>
             <button type="button" class="seg-btn" data-res="daily" title="Show daily totals">Daily</button>
           </div>
@@ -415,6 +417,6 @@ python3 scripts/update_rainfall.py --backfill-hourly</code></pre>
   </dialog>
 
   <script src="data/rainfall_data.js?v=20270101"></script>
-  <script src="app.js?v=20270101c"></script>
+  <script src="app.js?v=20270101e"></script>
 </body>
 </html>
