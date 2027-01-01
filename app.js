@@ -2400,17 +2400,20 @@
     if (!state.data || !state.dailyBuckets.length) return [];
     const hourlyByDate = new Map();
     for (const hb of state.hourlyBuckets) {
-      const est = computeHouseEstimate(hb.values);
+      if (hb.kind !== "hourly") continue;
+      const est = computeWeightedBucket(hb.values);
       if (!hourlyByDate.has(hb.date)) hourlyByDate.set(hb.date, []);
-      hourlyByDate.get(hb.date).push({ ...hb, houseCorr: est.corr, houseRaw: est.raw });
+      hourlyByDate.get(hb.date).push({ ...hb, ts: hb.key, houseCorr: est.corrected || 0, houseRaw: est.raw || 0 });
     }
 
     const runs = [];
     let cur = [];
     for (const db of state.dailyBuckets) {
-      const est = computeHouseEstimate(db.values);
-      const dayRec = { ...db, houseCorr: est.corr, houseRaw: est.raw };
-      if (est.corr >= 0.02) {
+      const est = computeWeightedBucket(db.values);
+      const hc = est.corrected || 0;
+      const hr = est.raw || 0;
+      const dayRec = { ...db, houseCorr: hc, houseRaw: hr };
+      if (hc >= 0.02) {
         cur.push(dayRec);
       } else if (cur.length > 0) {
         runs.push(cur);
@@ -2445,7 +2448,7 @@
           noaaObs++;
         }
         const hrs = hourlyByDate.get(d.date) || [];
-        if (d.has_hourly && hrs.length > 0) {
+        if (d.hasHourly && hrs.length > 0) {
           elapsedHours += hrs.length;
           stormHours.push(...hrs);
         } else {
