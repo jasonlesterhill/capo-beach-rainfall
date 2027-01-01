@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Capistrano Beach Rainfall Tracker (92624)</title>
-  <link rel="stylesheet" href="styles.css?v=20270101">
+  <link rel="stylesheet" href="styles.css?v=20270101b">
 </head>
 <body>
   <div class="app-shell">
@@ -251,6 +251,38 @@
       </div>
     </section>
 
+    <!-- Storm Size Distribution & Grade 1-5 Catalog -->
+    <section class="panel storm-panel" id="storm-panel" aria-label="Storm size distribution and graded storm events">
+      <div class="panel-header">
+        <div>
+          <h2>Storm Size Distribution &amp; Grade 1–5 Catalog <span class="badge badge-blue">9-Yr Climatology Scale</span></h2>
+          <p class="panel-hint" id="storm-subtitle">Consecutive rainy days (≥0.02"/day) grouped into distinct storms and graded 1–5 against 9 years of local NOAA storm totals. Click any grade card to filter, or click a storm row to zoom the graph.</p>
+        </div>
+        <div class="table-controls">
+          <div class="segmented" role="group" aria-label="Storm event filter">
+            <button type="button" class="seg-btn active" data-storm-filter="all" id="btn-storm-all">All Storms</button>
+            <button type="button" class="seg-btn" data-storm-filter="multiday" id="btn-storm-multi">Multi-Day (2+ Days)</button>
+            <button type="button" class="seg-btn" data-storm-filter="hourly" id="btn-storm-hourly">Hourly (Oct–Now)</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-export-storms-csv">Export Storms CSV</button>
+        </div>
+      </div>
+
+      <div class="storm-dist-grid" id="storm-dist-grid" aria-label="Storm size distribution by grade"></div>
+      <div class="storm-filter-bar" id="storm-filter-bar" hidden>
+        <span id="storm-filter-label"></span>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-storm-grade">Show All Grades</button>
+      </div>
+
+      <div class="table-scroll">
+        <table class="daily-table storm-table" id="storm-table">
+          <thead id="storm-thead"></thead>
+          <tbody id="storm-tbody"></tbody>
+          <tfoot id="storm-tfoot"></tfoot>
+        </table>
+      </div>
+    </section>
+
     <!-- Daily Totals Sheet -->
     <section class="panel table-panel" aria-label="Daily rainfall totals sheet">
       <div class="panel-header">
@@ -383,6 +415,6 @@ python3 scripts/update_rainfall.py --backfill-hourly</code></pre>
   </dialog>
 
   <script src="data/rainfall_data.js?v=20270101"></script>
-  <script src="app.js?v=20270101"></script>
+  <script src="app.js?v=20270101b"></script>
 </body>
 </html>
