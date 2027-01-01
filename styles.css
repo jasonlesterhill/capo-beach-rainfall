@@ -1381,6 +1381,10 @@ body {
   opacity: 0.65;
 }
 
+.storm-filter-bar[hidden] {
+  display: none;
+}
+
 .storm-filter-bar {
   display: flex;
   align-items: center;
