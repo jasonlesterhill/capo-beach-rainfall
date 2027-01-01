@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Capistrano Beach Rainfall Tracker (92624)</title>
-  <link rel="stylesheet" href="styles.css?v=20261231b">
+  <link rel="stylesheet" href="styles.css?v=20270101">
 </head>
 <body>
   <div class="app-shell">
@@ -60,22 +60,22 @@
     <!-- Season KPI Summary Strip -->
     <section class="kpi-strip" aria-label="Rainfall summary metrics">
       <article class="kpi-card kpi-primary">
-        <div class="kpi-label">Today (Dec 31)</div>
+        <div class="kpi-label" id="kpi-today-label">Latest Day</div>
         <div class="kpi-value" id="kpi-today">—</div>
         <div class="kpi-sub" id="kpi-today-sub">—</div>
       </article>
       <article class="kpi-card">
-        <div class="kpi-label">Current Storm (Dec 28–31)</div>
+        <div class="kpi-label" id="kpi-storm-label">Last 7 Days</div>
         <div class="kpi-value" id="kpi-storm">—</div>
         <div class="kpi-sub" id="kpi-storm-sub">—</div>
       </article>
       <article class="kpi-card">
-        <div class="kpi-label">Water Year 2026–27 (Oct–Dec)</div>
+        <div class="kpi-label" id="kpi-wy-label">Water Year 2026–27</div>
         <div class="kpi-value" id="kpi-dec">—</div>
         <div class="kpi-sub" id="kpi-dec-sub">—</div>
       </article>
       <article class="kpi-card">
-        <div class="kpi-label">Past 12 Months (2026)</div>
+        <div class="kpi-label" id="kpi-year-label">Past 12 Months</div>
         <div class="kpi-value" id="kpi-season">—</div>
         <div class="kpi-sub" id="kpi-season-sub">—</div>
       </article>
@@ -120,8 +120,8 @@
         <div class="toolbar-left">
           <div class="segmented" role="group" aria-label="Time range presets">
             <button type="button" class="seg-btn active" data-range="30d">Last 30 Days</button>
-            <button type="button" class="seg-btn" data-range="storm-current">Current Storm (1h)</button>
-            <button type="button" class="seg-btn" data-range="water-year">Water Year (Oct–Dec)</button>
+            <button type="button" class="seg-btn" data-range="storm-current">Last 4 Days (1h)</button>
+            <button type="button" class="seg-btn" data-range="water-year">Water Year (Oct–Now)</button>
             <button type="button" class="seg-btn" data-range="year">Full Year (12 Mo)</button>
           </div>
         </div>
@@ -382,7 +382,7 @@ python3 scripts/update_rainfall.py --backfill-hourly</code></pre>
     </div>
   </dialog>
 
-  <script src="data/rainfall_data.js?v=20261231b"></script>
-  <script src="app.js?v=20261231b"></script>
+  <script src="data/rainfall_data.js?v=20270101"></script>
+  <script src="app.js?v=20270101"></script>
 </body>
 </html>
