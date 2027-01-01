@@ -1245,3 +1245,212 @@ body {
   .station-grid, .noaa-grid { grid-template-columns: 1fr; }
   .kpi-strip, .selection-kpis, .wy-kpis { grid-template-columns: 1fr; }
 }
+
+/* Storm Size Distribution & Grade 1-5 Catalog */
+.storm-panel h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.storm-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.storm-grade-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+
+.storm-grade-card:hover {
+  border-color: var(--grade-color, var(--accent));
+  transform: translateY(-1px);
+}
+
+.storm-grade-card.is-selected {
+  border-color: var(--grade-color, var(--accent));
+  background: color-mix(in srgb, var(--grade-color, var(--accent)) 11%, var(--surface-2));
+  box-shadow: 0 0 0 1px var(--grade-color, var(--accent));
+}
+
+.storm-grade-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.storm-grade-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--grade-color, var(--accent));
+  background: color-mix(in srgb, var(--grade-color, var(--accent)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--grade-color, var(--accent)) 36%, transparent);
+}
+
+.storm-grade-range {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+.storm-grade-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.storm-grade-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.storm-grade-count {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.storm-grade-share {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.storm-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.storm-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.storm-bar-lbl {
+  width: 34px;
+  flex-shrink: 0;
+}
+
+.storm-bar-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border-strong) 45%, transparent);
+  overflow: hidden;
+}
+
+.storm-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--grade-color, var(--accent));
+  transition: width 0.25s ease;
+}
+
+.storm-bar-fill.is-clim {
+  background: var(--text-subtle);
+  opacity: 0.65;
+}
+
+.storm-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.storm-table thead th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.storm-table thead th.sortable:hover {
+  color: var(--text);
+}
+
+.storm-table td.num,
+.storm-table th.num {
+  text-align: right;
+}
+
+.storm-cell-main {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.storm-cell-sub {
+  font-size: 0.71rem;
+  color: var(--text-subtle);
+  margin-top: 1px;
+}
+
+.storm-tot-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.storm-tot-bar {
+  width: 56px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border-strong) 40%, transparent);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.storm-tot-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--grade-color, var(--accent));
+}
+
+@media (max-width: 1024px) {
+  .storm-dist-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .storm-dist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
