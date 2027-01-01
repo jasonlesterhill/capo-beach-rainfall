@@ -67,4 +67,9 @@ jobs:
             git push
             # Explicitly request a GitHub Pages rebuild since GITHUB_TOKEN pushes don't always auto-trigger legacy Pages
             gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+            # Sync updated dataset into Cloudflare D1 (https://rainfall.jlhlabs.com)
+            sleep 30
+            curl -fsS -X POST "https://rainfall.jlhlabs.com/api/refresh" \
+              -H "Content-Type: application/json" \
+              -d '{"mode":"sync"}' || true
           fi
