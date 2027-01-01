@@ -612,6 +612,13 @@
       if (st.is_reference) el.noaaGrid.appendChild(card);
       else el.stationGrid.appendChild(card);
     }
+
+    const zipSt = document.getElementById("zippie-stations-summary");
+    if (zipSt) {
+      const wuActive = getContributingStations().length;
+      const noaaSel = state.data.stations.filter((s) => s.is_reference && state.selectedIds.has(s.id)).length;
+      zipSt.textContent = `${wuActive} WU${noaaSel > 0 ? ` + ${noaaSel} NOAA` : ""} active`;
+    }
   }
 
   function clearPresetActive() {
@@ -1370,6 +1377,12 @@
     const cols = getVisibleTableStations();
     const rows = getFilteredDailyRows();
     const normWeights = getNormalizedWeights();
+
+    const zipTblSum = document.getElementById("zippie-table-summary");
+    if (zipTblSum) {
+      const hrDays = state.hourlyDateSet ? state.hourlyDateSet.size : 0;
+      zipTblSum.textContent = `${rows.length} ${state.tableFilter === "rain" ? "rain " : ""}days · ${hrDays} hourly`;
+    }
 
     const sortArrow = (k) => (state.tableSort.key === k ? (state.tableSort.dir === "asc" ? " ▲" : " ▼") : "");
 
@@ -2357,6 +2370,8 @@
       state.tableFilter = "selection";
       updateTableFilterButtons();
       renderDailyTable();
+      const zipTbl = document.getElementById("zippie-daily-table");
+      if (zipTbl) zipTbl.open = true;
       document.getElementById("daily-table").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
@@ -2496,10 +2511,14 @@
 
   function computeNoaaClimatologyDist(multiDayOnly) {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    const compCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let total = 0;
+    let compYears = 0;
     const hwy = state.data && state.data.historical_wy;
-    if (!hwy || !hwy.years) return { counts, total };
+    if (!hwy || !hwy.years) return { counts, total, compCounts, compYears: 1 };
     for (const yr of hwy.years) {
+      const isCompleted = !yr.is_current;
+      if (isCompleted) compYears++;
       const dr = yr.daily_rain || {};
       let runDays = 0;
       let runSum = 0;
@@ -2512,6 +2531,7 @@
           if (!multiDayOnly || runDays >= 2) {
             const g = classifyStormGrade(runSum).grade;
             counts[g]++;
+            if (isCompleted) compCounts[g]++;
             total++;
           }
           runDays = 0;
@@ -2521,10 +2541,11 @@
       if (runDays > 0 && (!multiDayOnly || runDays >= 2)) {
         const g = classifyStormGrade(runSum).grade;
         counts[g]++;
+        if (isCompleted) compCounts[g]++;
         total++;
       }
     }
-    return { counts, total };
+    return { counts, total, compCounts, compYears: Math.max(1, compYears) };
   }
 
   function detectStormEvents() {
@@ -2673,9 +2694,10 @@
       const pct = scopeStorms.length > 0 ? (cnt / scopeStorms.length) * 100 : 0;
       const climCnt = clim.counts[g.grade] || 0;
       const climPct = clim.total > 0 ? (climCnt / clim.total) * 100 : 0;
+      const expPerYr = (clim.compCounts[g.grade] || 0) / clim.compYears;
       const isSel = state.stormGradeFilter === g.grade;
       return `
-        <button type="button" class="storm-grade-card ${isSel ? "is-selected" : ""}" data-grade-pick="${g.grade}" style="--grade-color:${g.color}" title="${g.desc}. Click to filter table to Grade ${g.grade}.">
+        <button type="button" class="storm-grade-card ${isSel ? "is-selected" : ""}" data-grade-pick="${g.grade}" style="--grade-color:${g.color}" title="${g.desc}. Expected ~${expPerYr.toFixed(1)} storms/yr (8-yr NOAA avg). Click to filter table to Grade ${g.grade}.">
           <div class="storm-grade-top">
             <span class="storm-grade-pill">Grade ${g.grade}</span>
             <span class="storm-grade-range">${g.range}</span>
@@ -2683,7 +2705,7 @@
           <div class="storm-grade-name">${g.name}</div>
           <div class="storm-grade-stat">
             <span class="storm-grade-count">${cnt}</span>
-            <span class="storm-grade-share">${pct.toFixed(0)}% of storms</span>
+            <span class="storm-grade-exp">Exp: <strong>${expPerYr.toFixed(1)}/yr</strong></span>
           </div>
           <div class="storm-bars">
             <div class="storm-bar-row">
