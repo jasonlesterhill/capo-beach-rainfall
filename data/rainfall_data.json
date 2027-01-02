@@ -4,8 +4,8 @@
     "lat": 33.451,
     "lon": -117.657
   },
-  "collected_at": "2027-01-01T17:34:00-08:00",
-  "noaa_updated_at": "2027-01-01T17:49:52-08:00",
+  "collected_at": "2027-01-01T23:49:00-08:00",
+  "noaa_updated_at": "2027-01-01T23:58:01-08:00",
   "date_range": {
     "start": "2026-01-01",
     "end": "2027-01-01"
@@ -81,27 +81,27 @@
       "total_days": 366,
       "rank": 1,
       "diagnostics": {
-        "r2": 0.996,
+        "r2": 0.997,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 1.09,
-        "late_ratio": 1.051,
+        "late_ratio": 1.052,
         "drift_pct": 3.5,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 1.059,
-        "bias_pct": 5.9,
-        "correction_multiplier": 1.0,
-        "bias_label": "Well-Calibrated",
-        "bias_category": "clean",
+        "est_bias_ratio": 1.06,
+        "bias_pct": 6.0,
+        "correction_multiplier": 0.94,
+        "bias_label": "Slight High (+6%)",
+        "bias_category": "slight_high",
         "default_included": true,
-        "season_raw_total": 22.42,
-        "season_corrected_total": 22.42
+        "season_raw_total": 23.6,
+        "season_corrected_total": 22.18
       }
     },
     {
@@ -132,27 +132,27 @@
       "total_days": 366,
       "rank": 2,
       "diagnostics": {
-        "r2": 0.99,
+        "r2": 0.992,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.928,
-        "late_ratio": 1.006,
-        "drift_pct": 8.3,
+        "late_ratio": 1.001,
+        "drift_pct": 7.8,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 0.949,
-        "bias_pct": -5.1,
+        "est_bias_ratio": 0.952,
+        "bias_pct": -4.8,
         "correction_multiplier": 1.0,
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 19.93,
-        "season_corrected_total": 19.93
+        "season_raw_total": 21.01,
+        "season_corrected_total": 21.01
       }
     },
     {
@@ -191,7 +191,7 @@
       "total_days": 366,
       "rank": 3,
       "diagnostics": {
-        "r2": 0.661,
+        "r2": 0.698,
         "false_rain_dates": [
           {
             "date": "2026-03-30",
@@ -226,25 +226,25 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.929,
-        "late_ratio": 0.272,
-        "drift_pct": 70.7,
+        "late_ratio": 0.301,
+        "drift_pct": 67.6,
         "is_anomalous": true,
         "anomaly_reasons": [
           "7 false dry-day spikes (+1.39 in)",
-          "Abrupt gauge drift (0.93x earlier -> 0.27x late Dec)",
-          "Low storm correlation (R\u00b2 = 0.66)"
+          "Abrupt gauge drift (0.93x earlier -> 0.30x late Dec)",
+          "Low storm correlation (R\u00b2 = 0.70)"
         ]
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.713,
-        "bias_pct": -28.7,
+        "est_bias_ratio": 0.706,
+        "bias_pct": -29.4,
         "correction_multiplier": 1.0,
         "bias_label": "Faulty (Sensor Drift)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 15.93,
-        "season_corrected_total": 15.93
+        "season_raw_total": 16.48,
+        "season_corrected_total": 16.48
       }
     },
     {
@@ -275,7 +275,7 @@
       "total_days": 366,
       "rank": 4,
       "diagnostics": {
-        "r2": 0.99,
+        "r2": 0.993,
         "false_rain_dates": [
           {
             "date": "2026-05-26",
@@ -290,21 +290,21 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.916,
-        "late_ratio": 0.978,
-        "drift_pct": 6.8,
+        "late_ratio": 0.967,
+        "drift_pct": 5.6,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 0.918,
-        "bias_pct": -8.2,
+        "est_bias_ratio": 0.919,
+        "bias_pct": -8.1,
         "correction_multiplier": 1.09,
         "bias_label": "Slight Low (-8%)",
         "bias_category": "slight_low",
         "default_included": true,
-        "season_raw_total": 19.56,
-        "season_corrected_total": 21.32
+        "season_raw_total": 20.56,
+        "season_corrected_total": 22.41
       }
     },
     {
@@ -335,27 +335,27 @@
       "total_days": 366,
       "rank": 5,
       "diagnostics": {
-        "r2": 0.986,
+        "r2": 0.989,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 0.686,
-        "late_ratio": 0.75,
-        "drift_pct": 9.4,
+        "late_ratio": 0.746,
+        "drift_pct": 8.8,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.698,
-        "bias_pct": -30.2,
+        "est_bias_ratio": 0.7,
+        "bias_pct": -30.0,
         "correction_multiplier": 1.43,
         "bias_label": "Chronic Under (-30%)",
         "bias_category": "under",
         "default_included": true,
-        "season_raw_total": 14.86,
-        "season_corrected_total": 21.25
+        "season_raw_total": 15.66,
+        "season_corrected_total": 22.39
       }
     },
     {
@@ -386,7 +386,7 @@
       "total_days": 366,
       "rank": 6,
       "diagnostics": {
-        "r2": 0.919,
+        "r2": 0.939,
         "false_rain_dates": [
           {
             "date": "2026-03-20",
@@ -402,21 +402,21 @@
         ],
         "rollover_dates": [],
         "early_ratio": 1.456,
-        "late_ratio": 1.232,
-        "drift_pct": 15.4,
+        "late_ratio": 1.238,
+        "drift_pct": 14.9,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 1.364,
-        "bias_pct": 36.4,
+        "est_bias_ratio": 1.363,
+        "bias_pct": 36.3,
         "correction_multiplier": 0.73,
         "bias_label": "Chronic Over (+36%)",
         "bias_category": "over",
         "default_included": true,
-        "season_raw_total": 28.59,
-        "season_corrected_total": 20.87
+        "season_raw_total": 30.02,
+        "season_corrected_total": 21.91
       }
     },
     {
@@ -459,7 +459,7 @@
       "total_days": 366,
       "rank": 7,
       "diagnostics": {
-        "r2": 0.989,
+        "r2": 0.992,
         "false_rain_dates": [
           {
             "date": "2026-01-09",
@@ -479,8 +479,8 @@
         ],
         "rollover_dates": [],
         "early_ratio": 0.974,
-        "late_ratio": 1.021,
-        "drift_pct": 4.8,
+        "late_ratio": 1.009,
+        "drift_pct": 3.6,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
@@ -492,8 +492,8 @@
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 20.7,
-        "season_corrected_total": 20.7
+        "season_raw_total": 21.74,
+        "season_corrected_total": 21.74
       }
     },
     {
@@ -528,7 +528,7 @@
       "total_days": 366,
       "rank": 8,
       "diagnostics": {
-        "r2": 0.996,
+        "r2": 0.997,
         "false_rain_dates": [
           {
             "date": "2026-05-23",
@@ -543,21 +543,21 @@
         "scrubbed_spikes": [],
         "rollover_dates": [],
         "early_ratio": 1.072,
-        "late_ratio": 1.03,
-        "drift_pct": 3.9,
+        "late_ratio": 1.027,
+        "drift_pct": 4.2,
         "is_anomalous": false,
         "anomaly_reasons": []
       },
       "calibration": {
         "is_anchor": true,
-        "est_bias_ratio": 1.036,
-        "bias_pct": 3.6,
+        "est_bias_ratio": 1.037,
+        "bias_pct": 3.7,
         "correction_multiplier": 1.0,
         "bias_label": "Well-Calibrated",
         "bias_category": "clean",
         "default_included": true,
-        "season_raw_total": 22.12,
-        "season_corrected_total": 22.12
+        "season_raw_total": 23.24,
+        "season_corrected_total": 23.24
       }
     },
     {
@@ -633,7 +633,7 @@
       "total_days": 366,
       "rank": 9,
       "diagnostics": {
-        "r2": 0.78,
+        "r2": 0.819,
         "false_rain_dates": [
           {
             "date": "2026-08-13",
@@ -702,26 +702,25 @@
           }
         ],
         "early_ratio": 1.763,
-        "late_ratio": 0.972,
-        "drift_pct": 44.9,
+        "late_ratio": 0.952,
+        "drift_pct": 46.0,
         "is_anomalous": true,
         "anomaly_reasons": [
           "Incomplete record (117/366 days)",
           "9 false dry-day spikes (+0.89 in)",
-          "Rolling-24h / reset carry-over bug (5 double-counted days)",
-          "Low storm correlation (R\u00b2 = 0.78)"
+          "Rolling-24h / reset carry-over bug (5 double-counted days)"
         ]
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 1.242,
-        "bias_pct": 24.2,
+        "est_bias_ratio": 1.213,
+        "bias_pct": 21.3,
         "correction_multiplier": 1.0,
         "bias_label": "Faulty (Rollover Bug)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 17.82,
-        "season_corrected_total": 17.82
+        "season_raw_total": 18.73,
+        "season_corrected_total": 18.73
       }
     },
     {
@@ -787,7 +786,7 @@
       "total_days": 366,
       "rank": 10,
       "diagnostics": {
-        "r2": 0.97,
+        "r2": 0.986,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
         "scrubbed_spikes": [],
@@ -802,14 +801,14 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.653,
-        "bias_pct": -34.7,
-        "correction_multiplier": 1.53,
-        "bias_label": "Incomplete / Low (-35%)",
+        "est_bias_ratio": 0.641,
+        "bias_pct": -35.9,
+        "correction_multiplier": 1.56,
+        "bias_label": "Incomplete / Low (-36%)",
         "bias_category": "anomalous",
         "default_included": false,
-        "season_raw_total": 4.93,
-        "season_corrected_total": 7.54
+        "season_raw_total": 5.53,
+        "season_corrected_total": 8.63
       }
     },
     {
@@ -1113,7 +1112,7 @@
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.862,
+        "r2": 0.829,
         "storms_matched": 11,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -1126,10 +1125,10 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.745,
-        "bias_pct": -25.5,
+        "est_bias_ratio": 0.705,
+        "bias_pct": -29.5,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-25% vs WU)",
+        "bias_label": "NOAA Ref (-30% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
         "season_raw_total": 15.69,
@@ -1208,7 +1207,7 @@
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.978,
+        "r2": 0.965,
         "storms_matched": 14,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -1221,10 +1220,10 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.908,
-        "bias_pct": -9.2,
+        "est_bias_ratio": 0.864,
+        "bias_pct": -13.6,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-9% vs WU)",
+        "bias_label": "NOAA Ref (-14% vs WU)",
         "bias_category": "noaa",
         "default_included": true,
         "season_raw_total": 19.25,
@@ -1289,7 +1288,7 @@
       "total_days": 366,
       "latest_date": "2027-01-01",
       "diagnostics": {
-        "r2": 0.968,
+        "r2": 0.963,
         "storms_matched": 13,
         "false_rain_dates": [],
         "false_rain_total": 0.0,
@@ -1302,10 +1301,10 @@
       },
       "calibration": {
         "is_anchor": false,
-        "est_bias_ratio": 0.842,
-        "bias_pct": -15.8,
+        "est_bias_ratio": 0.798,
+        "bias_pct": -20.2,
         "correction_multiplier": 1.0,
-        "bias_label": "NOAA Ref (-16% vs WU)",
+        "bias_label": "NOAA Ref (-20% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
         "season_raw_total": 16.71,
@@ -1363,8 +1362,8 @@
         "bias_label": "NOAA Ref (-37% vs WU)",
         "bias_category": "noaa",
         "default_included": false,
-        "season_raw_total": 10.89,
-        "season_corrected_total": 10.89
+        "season_raw_total": 10.84,
+        "season_corrected_total": 10.84
       },
       "rank": 14
     }
@@ -8667,27 +8666,27 @@
         "US1CAOR0111": 0.75,
         "US1CAOR0070": 1.41,
         "US1CAOR0112": 1.31,
-        "USW00093184": 0.48
+        "USW00093184": 0.071
       }
     },
     {
       "date": "2027-01-01",
       "has_hourly": true,
       "values": {
-        "KCASANCL8": 3.6,
-        "KCACAPIS62": 3.53,
-        "KCASANCL234": 1.23,
-        "KCASANCL97": 3.71,
-        "KCACAPIS66": 2.71,
-        "KCADANAP75": 3.66,
-        "KCADANAP62": 3.84,
-        "KCASANCL214": 3.78,
-        "KCASANCL296": 3.63,
-        "KCASANCL81": 3.0,
+        "KCASANCL8": 4.78,
+        "KCACAPIS62": 4.61,
+        "KCASANCL234": 1.78,
+        "KCASANCL97": 4.71,
+        "KCACAPIS66": 3.51,
+        "KCADANAP75": 5.09,
+        "KCADANAP62": 4.88,
+        "KCASANCL214": 4.9,
+        "KCASANCL296": 4.54,
+        "KCASANCL81": 3.6,
         "US1CAOR0111": 2.18,
         "US1CAOR0070": 4.26,
         "US1CAOR0112": 3.98,
-        "USW00093184": 1.394
+        "USW00093184": 1.752
       }
     }
   ],
@@ -19063,7 +19062,7 @@
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
-        "USW00093184": 0.409
+        "USW00093184": 0.0
       }
     },
     {
@@ -19638,16 +19637,142 @@
       "date": "2027-01-01",
       "hour": 17,
       "values": {
-        "KCASANCL8": 0.18,
-        "KCACAPIS62": 0.15,
-        "KCASANCL234": 0.08,
-        "KCASANCL97": 0.15,
+        "KCASANCL8": 0.21,
+        "KCACAPIS62": 0.16,
+        "KCASANCL234": 0.09,
+        "KCASANCL97": 0.19,
         "KCACAPIS66": 0.11,
-        "KCADANAP75": 0.12,
+        "KCADANAP75": 0.13,
+        "KCADANAP62": 0.2,
+        "KCASANCL214": 0.21,
+        "KCASANCL296": 0.15,
+        "KCASANCL81": 0.16,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
+      }
+    },
+    {
+      "ts": "2027-01-01T18:00:00",
+      "date": "2027-01-01",
+      "hour": 18,
+      "values": {
+        "KCASANCL8": 0.3,
+        "KCACAPIS62": 0.17,
+        "KCASANCL234": 0.09,
+        "KCASANCL97": 0.25,
+        "KCACAPIS66": 0.11,
+        "KCADANAP75": 0.13,
         "KCADANAP62": 0.18,
-        "KCASANCL214": 0.16,
-        "KCASANCL296": 0.08,
-        "KCASANCL81": 0.13,
+        "KCASANCL214": 0.25,
+        "KCASANCL296": 0.26,
+        "KCASANCL81": 0.18,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
+      }
+    },
+    {
+      "ts": "2027-01-01T19:00:00",
+      "date": "2027-01-01",
+      "hour": 19,
+      "values": {
+        "KCASANCL8": 0.35,
+        "KCACAPIS62": 0.35,
+        "KCASANCL234": 0.12,
+        "KCASANCL97": 0.24,
+        "KCACAPIS66": 0.31,
+        "KCADANAP75": 0.43,
+        "KCADANAP62": 0.31,
+        "KCASANCL214": 0.3,
+        "KCASANCL296": 0.35,
+        "KCASANCL81": 0.15,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.228
+      }
+    },
+    {
+      "ts": "2027-01-01T20:00:00",
+      "date": "2027-01-01",
+      "hour": 20,
+      "values": {
+        "KCASANCL8": 0.05,
+        "KCACAPIS62": 0.05,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.05,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.03,
+        "KCADANAP62": 0.05,
+        "KCASANCL214": 0.06,
+        "KCASANCL296": 0.09,
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.012
+      }
+    },
+    {
+      "ts": "2027-01-01T21:00:00",
+      "date": "2027-01-01",
+      "hour": 21,
+      "values": {
+        "KCASANCL8": 0.02,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.03,
+        "KCASANCL97": 0.03,
+        "KCACAPIS66": 0.02,
+        "KCADANAP75": 0.02,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.03,
+        "KCASANCL296": 0.03,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.118
+      }
+    },
+    {
+      "ts": "2027-01-01T22:00:00",
+      "date": "2027-01-01",
+      "hour": 22,
+      "values": {
+        "KCASANCL8": 0.31,
+        "KCACAPIS62": 0.35,
+        "KCASANCL234": 0.23,
+        "KCASANCL97": 0.28,
+        "KCACAPIS66": 0.28,
+        "KCADANAP75": 0.65,
+        "KCADANAP62": 0.29,
+        "KCASANCL214": 0.3,
+        "KCASANCL296": 0.33,
+        "KCASANCL81": 0.14,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": 0.0
+      }
+    },
+    {
+      "ts": "2027-01-01T23:00:00",
+      "date": "2027-01-01",
+      "hour": 23,
+      "values": {
+        "KCASANCL8": 0.12,
+        "KCACAPIS62": 0.13,
+        "KCASANCL234": 0.07,
+        "KCASANCL97": 0.11,
+        "KCACAPIS66": 0.07,
+        "KCADANAP75": 0.16,
+        "KCADANAP62": 0.17,
+        "KCASANCL214": 0.13,
+        "KCASANCL296": 0.17,
+        "KCASANCL81": 0.05,
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
@@ -26830,6 +26955,506 @@
         "KCASANCL214": 0.04,
         "KCASANCL296": 0.05,
         "KCASANCL81": 0.04,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T17:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.03,
+        "KCACAPIS62": 0.01,
+        "KCASANCL234": 0.01,
+        "KCASANCL97": 0.04,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.05,
+        "KCASANCL296": 0.07,
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T18:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.06,
+        "KCACAPIS62": 0.04,
+        "KCASANCL234": 0.05,
+        "KCASANCL97": 0.06,
+        "KCACAPIS66": 0.04,
+        "KCADANAP75": 0.03,
+        "KCADANAP62": 0.04,
+        "KCASANCL214": 0.07,
+        "KCASANCL296": 0.07,
+        "KCASANCL81": 0.05,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T18:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.05,
+        "KCACAPIS62": 0.05,
+        "KCASANCL234": 0.01,
+        "KCASANCL97": 0.06,
+        "KCACAPIS66": 0.02,
+        "KCADANAP75": 0.04,
+        "KCADANAP62": 0.05,
+        "KCASANCL214": 0.04,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.04,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T18:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.02,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.01,
+        "KCASANCL97": 0.05,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.01,
+        "KCASANCL214": 0.05,
+        "KCASANCL296": 0.09,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T18:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.17,
+        "KCACAPIS62": 0.06,
+        "KCASANCL234": 0.02,
+        "KCASANCL97": 0.08,
+        "KCACAPIS66": 0.04,
+        "KCADANAP75": 0.05,
+        "KCADANAP62": 0.08,
+        "KCASANCL214": 0.09,
+        "KCASANCL296": 0.1,
+        "KCASANCL81": 0.07,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T19:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.09,
+        "KCACAPIS62": 0.1,
+        "KCASANCL234": 0.08,
+        "KCASANCL97": 0.06,
+        "KCACAPIS66": 0.05,
+        "KCADANAP75": 0.07,
+        "KCADANAP62": 0.07,
+        "KCASANCL214": 0.12,
+        "KCASANCL296": 0.13,
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T19:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.07,
+        "KCACAPIS62": 0.07,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.07,
+        "KCACAPIS66": 0.06,
+        "KCADANAP75": 0.08,
+        "KCADANAP62": 0.07,
+        "KCASANCL214": 0.07,
+        "KCASANCL296": 0.09,
+        "KCASANCL81": 0.05,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T19:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.06,
+        "KCACAPIS62": 0.04,
+        "KCASANCL234": 0.02,
+        "KCASANCL97": 0.03,
+        "KCACAPIS66": 0.04,
+        "KCADANAP75": 0.09,
+        "KCADANAP62": 0.05,
+        "KCASANCL214": 0.06,
+        "KCASANCL296": 0.06,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T19:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.13,
+        "KCACAPIS62": 0.14,
+        "KCASANCL234": 0.02,
+        "KCASANCL97": 0.08,
+        "KCACAPIS66": 0.16,
+        "KCADANAP75": 0.19,
+        "KCADANAP62": 0.12,
+        "KCASANCL214": 0.05,
+        "KCASANCL296": 0.07,
+        "KCASANCL81": 0.05,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T20:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.04,
+        "KCACAPIS62": 0.05,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.04,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.02,
+        "KCADANAP62": 0.03,
+        "KCASANCL214": 0.04,
+        "KCASANCL296": 0.07,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T20:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.01,
+        "KCACAPIS62": 0.0,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.01,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.0,
+        "KCASANCL214": 0.02,
+        "KCASANCL296": 0.02,
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T20:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.0,
+        "KCACAPIS62": 0.0,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.0,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.0,
+        "KCADANAP62": 0.0,
+        "KCASANCL214": 0.0,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T20:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.0,
+        "KCACAPIS62": 0.0,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.0,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.0,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.0,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T21:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.0,
+        "KCACAPIS62": 0.01,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.0,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.01,
+        "KCASANCL214": 0.01,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T21:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.01,
+        "KCACAPIS62": 0.0,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.01,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.0,
+        "KCADANAP62": 0.01,
+        "KCASANCL214": 0.0,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.0,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T21:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.0,
+        "KCACAPIS62": 0.01,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.0,
+        "KCACAPIS66": 0.0,
+        "KCADANAP75": 0.0,
+        "KCADANAP62": 0.0,
+        "KCASANCL214": 0.01,
+        "KCASANCL296": 0.02,
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T21:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.01,
+        "KCACAPIS62": 0.0,
+        "KCASANCL234": 0.03,
+        "KCASANCL97": 0.02,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.0,
+        "KCASANCL214": 0.01,
+        "KCASANCL296": 0.01,
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T22:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.03,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.02,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.02,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.03,
+        "KCASANCL296": 0.05,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T22:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.01,
+        "KCACAPIS62": 0.01,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.0,
+        "KCACAPIS66": 0.02,
+        "KCADANAP75": 0.04,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.01,
+        "KCASANCL296": 0.0,
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T22:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.23,
+        "KCACAPIS62": 0.28,
+        "KCASANCL234": 0.19,
+        "KCASANCL97": 0.21,
+        "KCACAPIS66": 0.23,
+        "KCADANAP75": 0.54,
+        "KCADANAP62": 0.22,
+        "KCASANCL214": 0.21,
+        "KCASANCL296": 0.23,
+        "KCASANCL81": 0.08,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T22:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.04,
+        "KCACAPIS62": 0.04,
+        "KCASANCL234": 0.04,
+        "KCASANCL97": 0.05,
+        "KCACAPIS66": 0.02,
+        "KCADANAP75": 0.05,
+        "KCADANAP62": 0.03,
+        "KCASANCL214": 0.05,
+        "KCASANCL296": 0.05,
+        "KCASANCL81": 0.03,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T23:00:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.02,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.01,
+        "KCASANCL97": 0.01,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.01,
+        "KCADANAP62": 0.01,
+        "KCASANCL214": 0.01,
+        "KCASANCL296": 0.02,
+        "KCASANCL81": 0.01,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T23:15:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.02,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.04,
+        "KCASANCL97": 0.01,
+        "KCACAPIS66": 0.01,
+        "KCADANAP75": 0.03,
+        "KCADANAP62": 0.02,
+        "KCASANCL214": 0.06,
+        "KCASANCL296": 0.07,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T23:30:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.04,
+        "KCACAPIS62": 0.02,
+        "KCASANCL234": 0.0,
+        "KCASANCL97": 0.07,
+        "KCACAPIS66": 0.03,
+        "KCADANAP75": 0.07,
+        "KCADANAP62": 0.11,
+        "KCASANCL214": 0.03,
+        "KCASANCL296": 0.03,
+        "KCASANCL81": 0.02,
+        "US1CAOR0111": null,
+        "US1CAOR0070": null,
+        "US1CAOR0112": null,
+        "USW00093184": null
+      }
+    },
+    {
+      "ts": "2027-01-01T23:45:00",
+      "date": "2027-01-01",
+      "values": {
+        "KCASANCL8": 0.04,
+        "KCACAPIS62": 0.07,
+        "KCASANCL234": 0.02,
+        "KCASANCL97": 0.02,
+        "KCACAPIS66": 0.02,
+        "KCADANAP75": 0.05,
+        "KCADANAP62": 0.03,
+        "KCASANCL214": 0.03,
+        "KCASANCL296": 0.05,
+        "KCASANCL81": null,
         "US1CAOR0111": null,
         "US1CAOR0070": null,
         "US1CAOR0112": null,
